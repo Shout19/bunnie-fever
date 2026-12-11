@@ -1,0 +1,64 @@
+# Login screen of y2k-bunny for noctalia-greeter.
+# install.sh fills in @USER@, @LAYOUT@ and the monitor blocks at the end.
+# Back to the previous look: sudo ./uninstall.sh
+
+[user]
+default = "@USER@"
+
+[appearance]
+scheme = "Synced"
+theme_mode = "dark"
+hide_logo = true
+font_family = "Lexend"
+password_style = "default"
+corner_radius_scale = 1.5
+power_buttons_position = "bottom-right"
+scheme_selector_position = "hidden"
+
+# surface_variant fills the login box, primary the arrow button,
+# on_surface colors the clock and the name.
+[appearance.palette]
+primary            = "#ffffff"
+on_primary         = "#1d3cbd"
+secondary          = "#bcd0ff"
+on_secondary       = "#14298a"
+tertiary           = "#ffc4e1"
+on_tertiary        = "#14298a"
+error              = "#ffb3cf"
+on_error           = "#14298a"
+surface            = "#1c39b5"
+on_surface         = "#ffffff"
+surface_variant    = "#1f3fc4"
+on_surface_variant = "#d5e0ff"
+outline            = "#ffffff66"
+shadow             = "#0b1c70"
+hover              = "#ffffff"
+on_hover           = "#1d3cbd"
+
+[appearance.wallpaper]
+path = "@STATE@/y2k-login.jpg"
+fill_mode = "crop"
+fill_color = "#2448cf"
+
+[clock]
+enabled = true
+position = "top-center"
+time_format = "{:%H:%M}"
+date_format = "%-m月%-d日"
+time_font_size = 104
+date_font_size = 24
+
+# 1.25 at 1440p. The bunny lies on the login box, so this has to fit your monitor.
+[output]
+scale = @SCALE@
+
+[cursor]
+theme = "Adwaita"
+size = 24
+
+[keyboard]
+layout = "@LAYOUT@"
+numlock = true
+
+[auth]
+request_timeout = 60

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# y2k-lock: locks the screen with the animated bunny lock screen.
+#
+# If it does not start, another locker takes over. If it crashes while locked,
+# the compositor keeps the screen locked and this script starts it again.
+#
+# Optional settings, as environment variables:
+#   Y2K_LOCK_PAM       PAM service that checks the password (a file in /etc/pam.d)
+#   Y2K_LOCK_FALLBACK  command that locks if this lock screen fails
+#   Y2K_LOCK_AVATAR    path of a profile picture
+set -u
+DIR="${Y2K_LOCK_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/y2k-bunny/lock}"
+: "${XDG_RUNTIME_DIR:?}"
+LOG="$XDG_RUNTIME_DIR/y2k-lock.log"
+exec 9>"$XDG_RUNTIME_DIR/y2k-lock.lock"
+flock -n 9 || exit 0                                   # already running
+
+if [ -z "${Y2K_LOCK_PAM:-}" ]; then
+    for p in hyprlock swaylock login; do [ -e "/etc/pam.d/$p" ] && { Y2K_LOCK_PAM=$p; break; }; done
+fi
+export Y2K_LOCK_PAM
+for a in "${Y2K_LOCK_AVATAR:-}" "/var/lib/AccountsService/icons/$USER" "$HOME/.face"; do
+    [ -r "$a" ] && { export Y2K_LOCK_AVATAR="$a"; break; }
+done
+
+PHOTO=""
+drop_photo() { [ -n "$PHOTO" ] && rm -rf "$PHOTO"; PHOTO=""; }
+fallback() {
+    drop_photo; exec 9>&-
+    if [ -n "${Y2K_LOCK_FALLBACK:-}" ]; then sh -c "$Y2K_LOCK_FALLBACK"; exit; fi
+    command -v hyprlock >/dev/null && { hyprlock; exit; }
+    command -v swaylock >/dev/null && { swaylock; exit; }
+    command -v noctalia >/dev/null && noctalia msg session lock && exit
+    command -v notify-send >/dev/null && notify-send -u critical "y2k-lock" "The screen is NOT locked. See $LOG"
+    echo "The screen is NOT locked, no locker started. See $LOG" >&2; exit 1
+}
+command -v qs >/dev/null && [ -f "$DIR/shell.qml" ] || { echo "quickshell or $DIR missing" > "$LOG"; fallback; }
+
+# Photo of the desktop for the fade. It only lives in memory, only you can read
+# it, and it gets deleted after locking. If it takes longer than 0.4 seconds, the
+# screen locks without a fade.
+if command -v grim >/dev/null && command -v jq >/dev/null && [ "$(hyprctl locked 2>/dev/null)" = false ]; then
+    PHOTO=$(mktemp -d -p "$XDG_RUNTIME_DIR" y2k-lock.photo.XXXXXX) || PHOTO=""
+    trap drop_photo EXIT
+    [ -n "$PHOTO" ] && for screen in $(hyprctl monitors -j 2>/dev/null | jq -r '.[].name'); do
+        timeout .4 grim -t ppm -o "$screen" "$PHOTO/part" 2>/dev/null && mv "$PHOTO/part" "$PHOTO/$screen.ppm"
+    done
+fi
+export Y2K_LOCK_PHOTO="$PHOTO"
+
+for try in 1 2 3; do
+    : > "$LOG"
+    qs -p "$DIR" --no-color >"$LOG" 2>&1 9>&- & pid=$!
+    # It has 8 seconds to lock, then the fallback takes over.
+    locked=""
+    for _ in $(seq 80); do
+        grep -q "LOCK: locked" "$LOG" && { locked=1; break; }
+        kill -0 "$pid" 2>/dev/null || break
+        sleep .1
+    done
+    # NEVER stop a running locker while the compositor is locked, that would only
+    # show its emergency screen. The confirmation can be missing sometimes.
+    if [ -z "$locked" ] && kill -0 "$pid" 2>/dev/null && [ "$(hyprctl locked 2>/dev/null)" = true ]; then locked=1; fi
+    if [ -z "$locked" ]; then
+        kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+        grep -q "LOCK: refused\|Failed to load" "$LOG" || [ "$try" = 3 ] || { sleep .3; continue; }
+        fallback
+    fi
+    drop_photo; export Y2K_LOCK_PHOTO=""               # already loaded
+    wait "$pid" && exit 0                              # unlocked
+    cp "$LOG" "$LOG.crash"
+done
+fallback

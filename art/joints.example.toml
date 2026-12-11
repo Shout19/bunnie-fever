@@ -1,0 +1,27 @@
+# Arms and rattles of the standing figure. Coordinates as in ./tools/puppet.py stand --show
+[[part]]                                    # left arm
+area = [[-40, 340], [122, 340], [122, 515], [225, 530], [225, 635], [-40, 690]]
+[[part.joint]]                              # shoulder
+pivot = [215, 582]
+angle = 3.0
+soft = 110
+[[part.joint]]                              # hand, only the rattle above it moves
+pivot = [85, 575]
+toward = [60, 450]
+angle = 8.0
+soft = 60
+phase = -0.7
+
+[[part]]                                    # right arm
+area = [[525, 553], [658, 543], [658, 340], [840, 340], [840, 690], [525, 655]]
+[[part.joint]]
+pivot = [545, 602]
+angle = -3.0
+soft = 110
+phase = 0.5
+[[part.joint]]
+pivot = [672, 590]
+toward = [715, 470]
+angle = -8.0
+soft = 60
+phase = -0.2

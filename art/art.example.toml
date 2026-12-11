@@ -1,0 +1,52 @@
+# Positions and speed of your own images. Copy this file to art/art.toml and
+# keep only what you want to change, these are the defaults.
+# Everything is measured on a 2560x1440 screen and scales with it.
+
+# ── Login and lock screen ──
+[stand]                 # big figure on the left
+center = 520            # middle of the figure, from the left edge
+baseline = 1262         # where the feet are, from the top edge
+height = 800
+fps = 20                # only for animations on the lock screen
+
+[rest]                  # small figure, lies on the password panel
+center = 1330
+baseline = 573
+height = 286
+fps = 12
+
+# ── Boot menu: x and y are the middle of the image ──
+[cast-1]
+x = 1585
+y = 290
+height = 500
+
+[cast-2]
+x = 2275
+y = 290
+height = 480
+
+[cast-3]
+x = 1934
+y = 545
+height = 530
+
+[cast-4]
+x = 1582
+y = 868
+height = 490
+
+[cast-5]
+x = 2290
+y = 855
+height = 490
+
+[mascot]
+x = 1936
+y = 990
+height = 350
+
+[logo]
+x = 646
+y = 190
+height = 318
