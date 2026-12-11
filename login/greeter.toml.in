@@ -1,4 +1,4 @@
-# Login screen of y2k-bunny for noctalia-greeter.
+# Login screen of bunnie-fever for noctalia-greeter.
 # install.sh fills in @USER@, @LAYOUT@ and the monitor blocks at the end.
 # Back to the previous look: sudo ./uninstall.sh
 
@@ -36,7 +36,7 @@ hover              = "#ffffff"
 on_hover           = "#1d3cbd"
 
 [appearance.wallpaper]
-path = "@STATE@/y2k-login.jpg"
+path = "@STATE@/bunnie-login.jpg"
 fill_mode = "crop"
 fill_color = "#2448cf"
 

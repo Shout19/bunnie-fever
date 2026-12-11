@@ -11,3 +11,5 @@ joints.png
 /art/*
 !/art/README.md
 !/art/*.example.toml
+/clip.*
+/drawing.*

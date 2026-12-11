@@ -13,8 +13,8 @@ binding, gel buttons, chrome stars and a bunny that runs along the countdown.
 import argparse, math, pathlib, shutil, subprocess, sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "common"))
-import bunny, y2k
-from y2k import embed, gradient, pixels
+import bunny, fever
+from fever import embed, gradient, pixels
 from PIL import Image, ImageChops
 import random
 
@@ -22,7 +22,7 @@ ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDe
 ap.add_argument("--size", default="2560x1440", help="resolution of your monitor")
 SW_, SH_ = map(int, ap.parse_args().size.lower().split("x"))
 MKFONT = next((p for p in ("grub-mkfont", "grub2-mkfont") if shutil.which(p)), None)
-y2k.need("rsvg-convert", MKFONT or "grub-mkfont")
+fever.need("rsvg-convert", MKFONT or "grub-mkfont")
 
 # ── Everything below is drawn for 2560x1440, then scaled and centered ────────
 W, H = 2560, 1440
@@ -69,7 +69,7 @@ for x, y, rx, ry, f, d in ((300,180,520,120,"#ffffff",-12),(120,620,420,130,"#ff
                            (1930,600,640,520,"#ffffff",0),(2480,260,300,120,"#ffb3d6",-25),(2500,760,260,200,"#8ecdf5",0),(2420,1180,420,130,"#ffb8da",-15),(700,1340,760,110,"#ffffff",-4),(200,1250,380,120,"#7cc2ef",10),(1700,1320,420,110,"#9ad3f6",-8)):
     sky += f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{f}" transform="rotate({d} {x} {y})"/>'
 cover = max(SW_ / W, SH_ / H)
-sky = y2k.svg(math.ceil(W * cover), math.ceil(H * cover), sky + "</g>", f"0 0 {W} {H}").convert("RGB")
+sky = fever.svg(math.ceil(W * cover), math.ceil(H * cover), sky + "</g>", f"0 0 {W} {H}").convert("RGB")
 l, t = (sky.width - SW_) // 2, (sky.height - SH_) // 2
 sky = sky.crop((l, t, l + SW_, t + SH_))
 rnd = random.Random(7)
@@ -94,13 +94,13 @@ for s, g in ((640, "hp"), (480, "hg"), (325, "hb")):
 
 # Chrome stars, glass hearts, pearls. They move over when you bring your own figures.
 CAST = ["cast-1", "cast-2", "cast-3", "cast-4", "cast-5"]
-own_cast = any(map(y2k.has, CAST))
+own_cast = any(map(fever.has, CAST))
 deco = [("star1",1335,215,330,0),("star2",2470,650,400,10),("star3",1375,1150,430,-8),("star2",40,235,330,-20),("star1",2505,1275,330,30),("heart1",1385,610,190,0),("heart2",2490,205,260,0),("heart2",2440,1010,170,10),("heart1",1160,70,170,-12),
         ("pearl",1250,120,60,0),("pearl",1660,1120,66,0),("pearl",2215,95,54,0),("pearl",2255,1130,48,0),("pearl",30,460,66,0),("pearl",1700,75,42,0)]
 if not own_cast:
     deco += [("star1",2290,330,400,16),("heart1",1545,800,250,-14),("heart2",2300,850,270,12),("pearl",1760,150,70,0),("pearl",2110,190,52,0),("pearl",1470,560,56,0),("pearl",2370,590,60,0)]
 for n, x, y, g, d in deco:
-    o += embed(y2k.STARS / f"{n}.png", x, y, w=g, rotate=d)
+    o += embed(fever.STARS / f"{n}.png", x, y, w=g, rotate=d)
 
 # Big Korean lettering: 토끼 means bunny
 word, spacing = "토끼", 10
@@ -111,14 +111,14 @@ o += T(CX, 1362, word, 270, "url(#chrome)", "middle", font="Black Han Sans", ext
 # Figures: yours from art/, otherwise the pixel bunny
 SPOTS = {"cast-1": (1585, 290, 500), "cast-2": (2275, 290, 480), "cast-3": (CX + 4, 545, 530), "cast-4": (1582, 868, 490), "cast-5": (2290, 855, 490)}
 for slot, (x, y, h) in SPOTS.items():
-    im = y2k.still(slot)
+    im = fever.still(slot)
     if im:
-        p = y2k.settings(slot, x=x, y=y, height=h)
+        p = fever.settings(slot, x=x, y=y, height=h)
         o += f'<g filter="url(#halo)">{embed(im, p["x"], p["y"], h=p["height"])}</g>'
-mascot = y2k.still("mascot")
+mascot = fever.still("mascot")
 portrait = mascot or pixels(bunny.crop(bunny.stand(.8, bunny.PINK)), 8)
 if mascot:
-    p = y2k.settings("mascot", x=CX + 6, y=990, height=350)
+    p = fever.settings("mascot", x=CX + 6, y=990, height=350)
     o += f'<g filter="url(#halo)">{embed(mascot, p["x"], p["y"], h=p["height"])}</g>'
 elif not own_cast:
     im = pixels(bunny.crop(bunny.stand(.05, bunny.PINK)), 10)
@@ -129,18 +129,18 @@ bx, by = 2150, 1122
 o += f'<path d="M{bx+26},{by} H{bx+372} V{by+104} H{bx+26} V{by+62} L{bx-18},{by+42} L{bx+26},{by+34} Z" fill="#fff" stroke="{INK}" stroke-width="5" stroke-linejoin="miter"/>'
 o += T(bx+48, by+44, "지금 부팅 중이야!", 30, PINK, bold=True) + T(bx+48, by+84, "조금만 기다려 줘 ♥", 28)
 for x, y, r, q in ((1300,70,40,1),(1905,150,52,1),(2400,430,38,1),(1325,880,48,1),(1690,640,34,.9),(2530,900,44,1),(20,900,44,1),(660,40,34,.9),(1225,300,40,1),(1400,1345,36,1),(2250,1340,40,1),(60,1300,40,1)):
-    o += y2k.sparkle(x, y, r, q, "glow")
+    o += fever.sparkle(x, y, r, q, "glow")
 
 # Logo
-logo = y2k.still("logo")
+logo = fever.still("logo")
 if logo:
-    p = y2k.settings("logo", x=FX + FW / 2 - 30, y=190, height=318)
+    p = fever.settings("logo", x=FX + FW / 2 - 30, y=190, height=318)
     o += f'<g filter="url(#logo)">{embed(logo, p["x"], p["y"], h=p["height"])}</g>'
 else:
     lx = FX + FW / 2 - 20
     line = lambda y, t, size, fill: "".join(T(lx, y, t, size, c, "middle", font="Black Han Sans", extra=f'stroke="{k}" stroke-width="{w}" stroke-linejoin="round" letter-spacing="8"')
                                             for c, k, w in ((INK, INK, 16), (f"url(#{fill})", "#fff", 4)))
-    o += f'<g filter="url(#logo)">{line(172, "Y2K", 170, "chromep")}{line(318, "BUNNY", 170, "chrome")}</g>'
+    o += f'<g filter="url(#logo)">{line(172, "BUNNIE", 170, "chromep")}{line(318, "FEVER", 170, "chrome")}</g>'
 
 # Tabs on the right, then the window
 for i, (t, on) in enumerate((("홈", 1), ("사진첩", 0), ("다이어리", 0), ("방명록", 0))):
@@ -151,7 +151,7 @@ o += R(FX+13, FY+13, FW-26, FH-26, 18, "none", "#fff", 3, 'stroke-dasharray="12 
 o += R(SX, SY, SW, SH, 16, "#fff", BLUE_L, 4) + R(MXs, SY, MWs, SH, 16, "#fff", BLUE_L, 4)
 o += T(SX+8, SY-20, "TODAY", 22, "#fff", bold=True) + T(SX+92, SY-20, "77", 22, "#ffe163", bold=True) + T(SX+SW-4, SY-20, "TOTAL 2000", 22, "#fff", "end")
 o += T(MXs+12, SY-19, "토끼의 부팅홈피 ♥", 32, "#fff", bold=True, extra=f'stroke="{BLUE}" stroke-width="7" paint-order="stroke" stroke-linejoin="round"')
-o += T(MXs+MWs-10, SY-20, "http://y2k-bunny.boot", 21, "#fff", "end")
+o += T(MXs+MWs-10, SY-20, "http://bunnie-fever.boot", 21, "#fff", "end")
 for y in (SY+70, SY+118, SY+SH-160, SY+SH-112):          # ring binding
     o += R(SX+SW-17, y, 60, 17, 8, "url(#key)", "#6f8daa", 3)
 # left page
@@ -187,20 +187,20 @@ for key, what, kw in (("Enter", "boot", 104), ("E", "edit", 50), ("C", "console"
     x += kw + 52 + len(what) * 18
 # ticker, sticks to the lower edge and is as wide as the monitor
 low = (SH_ - OY) / S - 44
-ticker = "★ 어서 오세요 ★ 토끼 ♥ 버니 ★ Y2K BUNNY ★ 토끼가 시스템을 깨우는 중 "
+ticker = "★ 어서 오세요 ★ 토끼 ♥ 버니 ★ BUNNIE FEVER ★ 토끼가 시스템을 깨우는 중 "
 o += f'<rect x="{-OX/S:.1f}" y="{low}" width="{SW_/S:.1f}" height="46" fill="{INK}"/><rect x="{-OX/S:.1f}" y="{low}" width="{SW_/S:.1f}" height="4" fill="{PINK}"/>'
 o += T(18 - OX/S, low + 32, ticker * 6, 24, "#9be7ff", bold=True)
-front = y2k.svg(SW_, SH_, o, f"{-OX/S:.3f} {-OY/S:.3f} {SW_/S:.3f} {SH_/S:.3f}")
+front = fever.svg(SW_, SH_, o, f"{-OX/S:.3f} {-OY/S:.3f} {SW_/S:.3f} {SH_/S:.3f}")
 sky.paste(front, (0, 0), front)
 sky.save(OUT / "background.jpg", quality=90, subsampling=0, progressive=False)      # GRUB cannot read progressive JPEGs
 
 # ── Gel buttons in nine parts ────────────────────────────────────────────────
 def scaled(w, h, body, x, y):
-    return y2k.svg(max(1, sc(w)), max(1, sc(h)), body, f"{x} {y} {w} {h}")
+    return fever.svg(max(1, sc(w)), max(1, sc(h)), body, f"{x} {y} {w} {h}")
 
 
 if mascot:
-    head = y2k.still("mascot-head") or mascot.crop((0, 0, mascot.width, round(mascot.height * .62)))
+    head = fever.still("mascot-head") or mascot.crop((0, 0, mascot.width, round(mascot.height * .62)))
 else:
     head = pixels(bunny.crop(bunny.crop(bunny.stand(.8, bunny.PINK, wand=False)).crop((0, 0, 99, 49))), 8)
 
@@ -225,7 +225,7 @@ button("item", False)
 button("select", True)
 
 # ── Countdown: the bunny runs along with it ──────────────────────────────────
-runner = y2k.still("runner") or pixels(bunny.hop(), 3)
+runner = fever.still("runner") or pixels(bunny.hop(), 3)
 for name, on in (("bar", 0), ("run", 1)):
     end = 72                       # same width for both, otherwise the bunny gets cut off at the end
     for n, w in (("w", 8), ("c", 8), ("e", end)):
@@ -258,11 +258,11 @@ size = lambda v: max(24, 12 * round(v * S / 12))
 BIG, SMALL = size(36), size(24)
 for file, px, name in (("Galmuri11-Bold", BIG, "big"), ("Galmuri11", SMALL, "small")):
     subprocess.run([MKFONT, "-s", str(px), "-r", "0x20-0x7e,0xa0-0x17f,0x2013-0x2026", "-n", "Galmuri11", "-o", str(OUT / f"{name}.pf2"),
-                    str(y2k.ROOT / f"common/fonts/{file}.ttf")], check=True)
+                    str(fever.ROOT / f"common/fonts/{file}.ttf")], check=True)
 
 px = lambda v: round(OX + v * S)
 py = lambda v: round(OY + v * S)
-(OUT / "theme.txt").write_text(f'''# y2k-bunny for GRUB at {SW_}x{SH_}, written by build.py
+(OUT / "theme.txt").write_text(f'''# bunnie-fever for GRUB at {SW_}x{SH_}, written by build.py
 title-text: ""
 desktop-image: "background.jpg"
 desktop-color: "#bfe3f7"

@@ -1,4 +1,4 @@
-# y2k-bunny
+# bunnie-fever
 
 Boot menu, login screen and lock screen for Linux in one Y2K look: chrome stars, glossy hearts, pixel fonts and a bunny that waits for you on every screen. Inspired by NewJeans and Korean homepages from the 2000s.
 
@@ -32,7 +32,7 @@ The version with the album cover comes with its own bunny too:
 
 ![Lock screen with three pixel bunnies, the right one wears yellow headphones and holds the album cover](assets/default-lock-album.jpg)
 
-You can use your own figures, for all screens or only for some of them. The [guide in `art/`](art/README.md) explains it, with the exact positions and the tools behind my version.
+Want the bunnies from my screenshots instead? See [Get the real bunnies](#get-the-real-bunnies).
 
 | Part | Runs on | What it does |
 | --- | --- | --- |
@@ -61,8 +61,8 @@ yay -S --needed ttf-lexend-fonts-git
 | Your own figures | `potrace` `ffmpeg` |
 
 ```bash
-git clone https://github.com/Shout19/y2k-bunny.git
-cd y2k-bunny
+git clone https://github.com/Shout19/bunnie-fever.git
+cd bunnie-fever
 ```
 
 Every part works the same way: `build.py` creates the images, `preview.sh` shows the result without changing anything, `install.sh` installs it and `uninstall.sh` brings back what you had before.
@@ -77,7 +77,7 @@ sudo ./install.sh --check       # tests everything, changes nothing
 sudo ./install.sh
 ```
 
-A broken boot menu is no fun, so the installer is careful. It writes the new `grub.cfg` next to the old one and only swaps them if the syntax is valid and the boot commands are exactly the same as before. Otherwise it stops and your menu stays as it was. Your old files are kept as `grub.cfg.before-y2k` and `/etc/default/grub.before-y2k`.
+A broken boot menu is no fun, so the installer is careful. It writes the new `grub.cfg` next to the old one and only swaps them if the syntax is valid and the boot commands are exactly the same as before. Otherwise it stops and your menu stays as it was. Your old files are kept as `grub.cfg.before-bunnie-fever` and `/etc/default/grub.before-bunnie-fever`.
 
 If the boot commands differ, for example because you installed another kernel, the installer shows both versions. Add `--allow-changes` if the new one looks right.
 
@@ -96,7 +96,7 @@ cd login
 sudo ./install.sh
 ```
 
-The installer keeps your keyboard layout and prints it at the end. Check it, a wrong layout means that you cannot type your password. If it is wrong, set it with `sudo Y2K_LAYOUT=de ./install.sh`.
+The installer keeps your keyboard layout and prints it at the end. Check it, a wrong layout means that you cannot type your password. If it is wrong, set it with `sudo BUNNIE_LAYOUT=de ./install.sh`.
 
 The greeting is Korean for "Welcome, bunny". Change it with `./build.py --greeting "Hello"`.
 
@@ -115,26 +115,80 @@ Then add this to your `~/.config/hypr/hyprland.lua`:
 
 ```lua
 hl.config({ misc = { allow_session_lock_restore = true } })
-hl.layer_rule({ name = "y2k-lock-fade", match = { namespace = "y2k-lock-fade" }, no_anim = true })
-hl.bind("SUPER + L", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/y2k-lock"))
+hl.layer_rule({ name = "bunnie-lock-fade", match = { namespace = "bunnie-lock-fade" }, no_anim = true })
+hl.bind("SUPER + L", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/bunnie-lock"))
 ```
 
-For the version with the album cover, use `y2k-lock album` instead of `y2k-lock`, or put it on a second key. `./preview.sh album` shows it.
+For the version with the album cover, use `bunnie-lock album` instead of `bunnie-lock`, or put it on a second key. `./preview.sh album` shows it.
 
 Please read [If you get stuck](lock/README.md#if-you-get-stuck) before you lock for the first time. It takes one minute and explains how to get back in if something goes wrong. The same page covers the settings and how the password is handled.
 
-To lock automatically, use `y2k-lock` as the lock command of your idle daemon, for example `lock_cmd` in hypridle.
+To lock automatically, use `bunnie-lock` as the lock command of your idle daemon, for example `lock_cmd` in hypridle.
 
 Remove it: `./uninstall.sh`, then delete the lines from your Hyprland config.
+
+## Get the real bunnies
+
+The original characters are not part of this repository, so you get them from the source and save them in the `art/` folder. Use exactly these file names, the build scripts look for them.
+
+| Figure | Where it comes from | Save it as |
+| --- | --- | --- |
+| Lying bunny with the phone | [Video on the official NewJeans TikTok](https://www.tiktok.com/@newjeans_official/video/7701733882646875398) | `clip.mp4` in the main folder, step 1 turns it into `art/rest/` |
+| Standing bunny with two rattles | I only know it from a GIF that fans share and could not find the official post. You need a drawing with clear lines on white | `drawing.jpg` in the main folder, step 2 turns it into `art/stand/` |
+| The five members as cartoon characters | [Official music video of "New Jeans"](https://www.youtube.com/watch?v=kcelgrGY1h8) by HYBE LABELS | `art/cast-1.png` to `art/cast-5.png` |
+| Small cartoon bunny in the boot menu | The same collaboration with The Powerpuff Girls | `art/mascot.png` |
+| NewJeans logo in the boot menu | The official artwork of the EP "Get Up" | `art/logo.png` |
+| Bunny with the album cover | Fan art by starrydynasty on DeviantArt, seen in [this Steam wallpaper](https://steamcommunity.com/sharedfiles/filedetails/?id=2990598821). Please ask the artist first | `art/cover.png` |
+
+You do not need all of them. Every figure that is missing stays a pixel bunny or is left out.
+
+Run everything from the main folder of this repository:
+
+```bash
+# 1. Lying bunny: cuts it out of the clip and paints it blue
+./tools/cutout_clip.py clip.mp4 rest --crop 0,200,720,480 --letters 330
+
+# 2. Standing bunny: turns the drawing into a clean figure and makes it move
+./tools/cutout.py drawing.jpg stand
+./tools/puppet.py stand --joints art/joints.example.toml
+
+# 3. Build the screens again
+./grub/build.py --size 2560x1440
+./login/build.py --height 1440
+./lock/build.py
+```
+
+The numbers in step 1 fit a clip with 720x900 pixels. The images for the boot menu need a transparent background, which you can make with GIMP or a similar program.
+
+Afterwards the folder looks like this:
+
+```text
+art/
+├── rest/0001.png ...      from step 1
+├── stand/0001.png ...     from step 2
+├── stand.svg              from step 2
+├── cast-1.png             top left
+├── cast-2.png             top right
+├── cast-3.png             middle
+├── cast-4.png             bottom left
+├── cast-5.png             bottom right
+├── mascot.png
+├── logo.png
+└── cover.png
+```
+
+Look at the result with `preview.sh` and install it as described above. Git ignores these images, so you cannot upload them by accident. Please keep them for yourself.
+
+Figures of your own work the same way. The [guide in `art/`](art/README.md) lists all names, sizes and positions.
 
 ## Structure
 
 ```text
-y2k-bunny
+bunnie-fever
 ├── art/               your own figures go here, with a guide
 ├── common/
 │   ├── bunny.py       the pixel bunny
-│   ├── y2k.py         drawing helpers, positions of the figures
+│   ├── fever.py       drawing helpers, positions of the figures
 │   ├── nested.sh      hidden test session for screenshots
 │   ├── stars/         chrome stars, hearts and pearls, rendered in Blender
 │   └── fonts/         pixel font and Korean display font
@@ -150,7 +204,7 @@ y2k-bunny
 | --- | --- |
 | Use my own figures | [`art/README.md`](art/README.md) |
 | Move or resize a figure | `art/art.toml`, see [`art/art.example.toml`](art/art.example.toml) |
-| Change the blue background | `blue_scene` in `common/y2k.py` |
+| Change the blue background | `blue_scene` in `common/fever.py` |
 | Change colors of the boot menu | The color names at the top of `grub/build.py` |
 | Change texts on the lock screen | `lock/qml/LockView.qml` |
 | Hide the music panel | `showMusic` in `lock/qml/LockView.qml` |

@@ -10,26 +10,26 @@ Without any images you get the pixel bunny. You can also replace only some of th
 | --- | --- | --- |
 | `stand` | Login and lock screen, left | About 800 px high on a 1440p screen. Can be animated |
 | `rest` | Login and lock screen, on the password panel | About 290 px high. Can be animated |
-| `cover` | Lock screen with `y2k-lock album`, on the right | About 630 px high, holds the album cover. Can be animated |
+| `cover` | Lock screen with `bunnie-lock album`, on the right | About 630 px high, holds the album cover. Can be animated |
 | `cast-1` to `cast-5` | Boot menu, around the heart | Top left, top right, middle, bottom left, bottom right |
 | `mascot` | Boot menu, small figure in front and profile picture | |
 | `mascot-head` | Boot menu, on the selected entry | Optional, otherwise the upper part of `mascot` |
-| `logo` | Boot menu, above the window | Replaces the Y2K BUNNY lettering |
+| `logo` | Boot menu, above the window | Replaces the BUNNIE FEVER lettering |
 | `runner` | Boot menu, runs along the countdown | Drawn 63 px high |
 
 Each of them is one file, for example `stand.svg`, `stand.png`, `stand.webp` or an animated `stand.gif`. The background has to be transparent.
 
 For a longer animation, use a folder with numbered frames of the same size: `rest/0001.png`, `rest/0002.png` and so on. If both exist, the folder wins. The boot menu and the login screen cannot play animations, they show the first frame.
 
-To move or resize something, copy `art.example.toml` to `art.toml` and change the numbers. Your images can also live somewhere else, the scripts look at the variable `Y2K_ART`:
+To move or resize something, copy `art.example.toml` to `art.toml` and change the numbers. Your images can also live somewhere else, the scripts look at the variable `BUNNIE_ART`:
 
 ```bash
-export Y2K_ART=~/Pictures/y2k-art
+export BUNNIE_ART=~/Pictures/bunnie-art
 ```
 
-## The look from the screenshots
+## The tools in detail
 
-I do not share the bunnies and characters from my screenshots, because they belong to NewJeans' label and Cartoon Network. What you find here is everything around them: positions, sizes, timing and the tools that turned the originals into these animations.
+Where to find the characters from my screenshots and how to name them is in the main guide under [Get the real bunnies](../README.md#get-the-real-bunnies). This part explains the tools, so that you can use them for other figures too.
 
 ### Standing bunny
 

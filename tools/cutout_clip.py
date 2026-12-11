@@ -81,14 +81,14 @@ if __name__ == "__main__":
         sys.exit("ffmpeg is missing")
     with tempfile.TemporaryDirectory() as tmp:
         crop = ["-vf", "crop={2}:{3}:{0}:{1}".format(*a.crop.split(","))] if a.crop else []
-        subprocess.run(["ffmpeg", "-v", "error", "-ss", a.start, *(["-to", a.end] if a.end else []), "-i", a.clip, *crop, f"{tmp}/%05d.png"], check=True)
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", a.start, *(["-to", a.end] if a.end else []), "-i", a.clip, *crop, f"{tmp}/%05d.png"], check=True)
         ims = [cv2.imread(str(p))[..., ::-1] for p in sorted(pathlib.Path(tmp).glob("*.png"))]
     use = [ims[0]] + [b for x, b in zip(ims, ims[1:]) if np.abs(b.astype(np.float32) - x).mean() > .6]
     with Pool() as pool:
         res = pool.map(cut, [(i, a.letters) for i in use])
     alpha = np.max([r[..., 3] for r in res], 0); ys, xs = np.where(alpha > 6)
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-    out = pathlib.Path(os.environ.get("Y2K_ART", pathlib.Path(__file__).resolve().parent.parent / "art")) / a.slot
+    out = pathlib.Path(os.environ.get("BUNNIE_ART", pathlib.Path(__file__).resolve().parent.parent / "art")) / a.slot
     shutil.rmtree(out, ignore_errors=True); out.mkdir()
     for i, r in enumerate(res):
         cv2.imwrite(str(out / f"{i + 1:04}.png"), cv2.cvtColor(r[y0:y1, x0:x1], cv2.COLOR_RGBA2BGRA))

@@ -3,8 +3,8 @@
 set -eu
 [ "$(id -u)" -eq 0 ] || { echo "Please run this with sudo" >&2; exit 1; }
 Z="${NOCTALIA_GREETER_STATE_DIR:-/var/lib/noctalia-greeter}"
-if [ -s "$Z/greeter.toml.before-y2k" ]; then mv -f "$Z/greeter.toml.before-y2k" "$Z/greeter.toml"
-elif [ -e "$Z/no-config.before-y2k" ]; then rm -f "$Z/greeter.toml" "$Z/no-config.before-y2k"
+if [ -s "$Z/greeter.toml.before-bunnie-fever" ]; then mv -f "$Z/greeter.toml.before-bunnie-fever" "$Z/greeter.toml"
+elif [ -e "$Z/no-config.before-bunnie-fever" ]; then rm -f "$Z/greeter.toml" "$Z/no-config.before-bunnie-fever"
 else echo "ERROR: no backup found, nothing changed" >&2; exit 1; fi
-rm -f "$Z/y2k-login.jpg"
+rm -f "$Z/bunnie-login.jpg"
 echo "Done. Your old login screen is back after the next logout."

@@ -1,4 +1,4 @@
-//@ pragma ShellId y2k-lock
+//@ pragma ShellId bunnie-lock
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -12,7 +12,7 @@ import Quickshell.Services.Mpris
 ShellRoot {
     id: root
     Component.onCompleted: Quickshell.watchFiles = false     // never reload while locked
-    readonly property string pamService: Quickshell.env("Y2K_LOCK_PAM") || "login"
+    readonly property string pamService: Quickshell.env("BUNNIE_LOCK_PAM") || "login"
     readonly property var player: {
         const all = Mpris.players.values
         return all.find(p => p.isPlaying && p.identity === "Spotify") || all.find(p => p.isPlaying)
@@ -22,7 +22,7 @@ ShellRoot {
     QtObject {
         id: lockInfo
         property string user: Quickshell.env("USER")
-        property url avatar: Quickshell.env("Y2K_LOCK_AVATAR") ? "file://" + Quickshell.env("Y2K_LOCK_AVATAR") : "file:///var/lib/AccountsService/icons/" + Quickshell.env("USER")
+        property url avatar: Quickshell.env("BUNNIE_LOCK_AVATAR") ? "file://" + Quickshell.env("BUNNIE_LOCK_AVATAR") : "file:///var/lib/AccountsService/icons/" + Quickshell.env("USER")
         property date lockedSince: new Date()
         property string uptime: ""
         property string message: ""
@@ -72,8 +72,8 @@ ShellRoot {
 
     // ── Transition when locking ───────────────────────────────
     // The screen is locked at once. On top lies a photo of the desktop that
-    // fades out. y2k-lock takes it before. Without a photo there is no fade.
-    readonly property string photoDir: Quickshell.env("Y2K_LOCK_PHOTO") || ""
+    // fades out. bunnie-lock takes it before. Without a photo there is no fade.
+    readonly property string photoDir: Quickshell.env("BUNNIE_LOCK_PHOTO") || ""
     property bool fadeIn: false
     property bool hasPhoto: photoDir !== ""
     Timer { id: fadeInStart; interval: 60; onTriggered: root.fadeIn = true }
@@ -114,7 +114,7 @@ ShellRoot {
             mask: Region {}
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            WlrLayershell.namespace: "y2k-lock-fade"
+            WlrLayershell.namespace: "bunnie-lock-fade"
             Image {
                 id: picture
                 anchors.fill: parent
@@ -148,7 +148,7 @@ ShellRoot {
                 id: view
                 anchors.fill: parent
                 info: lockInfo
-                showAlbum: Quickshell.env("Y2K_LOCK_ALBUM") === "1"
+                showAlbum: Quickshell.env("BUNNIE_LOCK_ALBUM") === "1"
                 onSubmit: pw => {
                     if (pam.active) return
                     lockInfo.message = ""; root.password = pw; lockInfo.checking = true

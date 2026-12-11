@@ -25,15 +25,15 @@ else echo "ERROR: no grub.cfg in /boot/grub or /boot/grub2. Is /boot mounted?" >
 tool() { command -v "grub-$1" || command -v "grub2-$1" || { echo "ERROR: grub-$1 is missing" >&2; exit 1; }; }
 MKCONFIG=$(tool mkconfig); SCRIPTCHECK=$(tool script-check)
 CFG=$G/grub.cfg
-NEW=$G/grub.cfg.y2k-new
+NEW=$G/grub.cfg.bunnie-new
 CONF=/etc/default/grub
 THEMES=/usr/share/grub/themes; [ -d "$THEMES" ] || [ ! -d /boot/grub2/themes ] || THEMES=/boot/grub2/themes
-DEST=$THEMES/y2k-bunny
+DEST=$THEMES/bunnie-fever
 
 switched=
 cleanup() {                   # runs at every exit, also after Ctrl+C
     [ -n "$switched" ] && return
-    [ -e "$CONF.y2k-tmp" ] && mv -f "$CONF.y2k-tmp" "$CONF"
+    [ -e "$CONF.bunnie-tmp" ] && mv -f "$CONF.bunnie-tmp" "$CONF"
     rm -f "$NEW" "$NEW.new"
     rm -rf "$DEST.new"
     if [ -e "$DEST.old" ]; then rm -rf "$DEST"; mv "$DEST.old" "$DEST"; elif [ -z "${had_theme-1}" ]; then rm -rf "$DEST"; fi
@@ -61,7 +61,7 @@ mkdir -p "$THEMES"
 [ "$(free "$THEMES")" -gt 10240 ] || fail "not enough space for the theme"
 
 # ── Theme and setting ──
-cp -p "$CONF" "$CONF.y2k-tmp"
+cp -p "$CONF" "$CONF.bunnie-tmp"
 had_theme=; [ ! -e "$DEST" ] || had_theme=1
 rm -rf "$DEST.new" "$DEST.old"; mkdir "$DEST.new"; cp -r build/. "$DEST.new/"; rm -f "$DEST.new"/*.log
 chown -R 0:0 "$DEST.new"; chmod -R u=rwX,go=rX "$DEST.new"
@@ -74,7 +74,7 @@ else printf '\nGRUB_THEME="%s/theme.txt"\n' "$DEST" >> "$CONF"; fi
 "$MKCONFIG" -o "$NEW" || fail "grub-mkconfig failed"
 [ -z "$names" ] || ./polish.sh "$NEW"
 "$SCRIPTCHECK" "$NEW" || fail "the new grub.cfg has syntax errors"
-grep -q 'y2k-bunny/theme.txt' "$NEW" || fail "the theme did not make it into grub.cfg"
+grep -q 'bunnie-fever/theme.txt' "$NEW" || fail "the theme did not make it into grub.cfg"
 commands() { sed -nE '/^[[:blank:]]*(menuentry|submenu) /,/^}/{s/^[[:blank:]]+//; /^(linux|initrd|chainloader|search|set root|fwsetup|configfile|multiboot|module)/p}' "$1"; }
 entries() { grep -E "^[[:blank:]]*(menuentry|submenu) " "$1" | sed -E "s/^[[:blank:]]*(menuentry|submenu) +['\"]([^'\"]*)['\"].*/  \2/"; }
 if [ -n "$(commands "$CFG")" ] && [ -z "$(commands "$NEW")" ]; then fail "the new menu has no boot entries"; fi
@@ -90,10 +90,10 @@ if [ -n "$check" ]; then
 fi
 
 # ── Only now switch over. Backup only the first time, so that it keeps what you had before ──
-[ -e "$CONF.before-y2k" ] || cp -p "$CONF.y2k-tmp" "$CONF.before-y2k"
-[ -e "$CFG.before-y2k" ]  || cp -p "$CFG" "$CFG.before-y2k"
-[ -s "$CONF.before-y2k" ] && [ -s "$CFG.before-y2k" ] || fail "the backup is empty"
+[ -e "$CONF.before-bunnie-fever" ] || cp -p "$CONF.bunnie-tmp" "$CONF.before-bunnie-fever"
+[ -e "$CFG.before-bunnie-fever" ]  || cp -p "$CFG" "$CFG.before-bunnie-fever"
+[ -s "$CONF.before-bunnie-fever" ] && [ -s "$CFG.before-bunnie-fever" ] || fail "the backup is empty"
 sync
 mv -f "$NEW" "$CFG"
-switched=1; rm -rf "$DEST.old"; rm -f "$CONF.y2k-tmp"; sync
+switched=1; rm -rf "$DEST.old"; rm -f "$CONF.bunnie-tmp"; sync
 echo; echo "Done. Entries in the new menu:"; entries "$CFG"

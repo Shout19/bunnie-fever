@@ -54,5 +54,5 @@ if [ -n "${shot:-}" ]; then
     say "screendump $T/shot.ppm"; sleep 1; kill $q; wait $q 2>/dev/null || true
     rm -f "$shot"; magick "$T/shot.ppm" "$shot" && echo "$shot"
 else
-    "${QEMU[@]}" -display gtk,zoom-to-fit=on -name "y2k-bunny GRUB preview"
+    "${QEMU[@]}" -display gtk,zoom-to-fit=on -name "bunnie-fever GRUB preview"
 fi

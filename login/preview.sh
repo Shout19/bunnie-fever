@@ -13,7 +13,7 @@ size="${2:-2560x1440}"
 . "$HERE/../common/nested.sh"
 nested_start "$size"
 S=$(mktemp -d -p "$NEST_TMP")
-cp "$B/y2k-login.jpg" "$S/"
+cp "$B/bunnie-login.jpg" "$S/"
 sed -e "s#@STATE@#$S#; s#@USER@#$USER#; s#@LAYOUT@#us#" "$B/greeter.toml" > "$S/greeter.toml"
 timeout 20 python3 "$HERE/preview/fake-greetd.py" "$S/sock" & fake=$!
 sleep .5

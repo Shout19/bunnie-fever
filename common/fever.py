@@ -4,7 +4,7 @@ from PIL import Image, ImageSequence
 import bunny
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ART = pathlib.Path(os.environ.get("Y2K_ART", ROOT / "art"))
+ART = pathlib.Path(os.environ.get("BUNNIE_ART", ROOT / "art"))
 STARS = ROOT / "common/stars"
 
 # The bundled fonts work without installing them

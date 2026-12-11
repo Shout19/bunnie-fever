@@ -14,7 +14,7 @@ hl.config({ general = { gaps_in = 0, gaps_out = 0, border_size = 0 }, animations
 hl.window_rule({ name = "shot", match = { class = ".*" }, monitor = "SHOT" })      -- the other output is hidden and draws nothing
 LUA
     ls "$runtime" > "$NEST_TMP/before"
-    hyprctl dispatch "hl.dsp.exec_cmd(\"env HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 Hyprland --config $NEST_TMP/nest.lua > $NEST_TMP/log 2>&1\", { workspace = \"special:y2kpreview silent\" })" >/dev/null
+    hyprctl dispatch "hl.dsp.exec_cmd(\"env HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 Hyprland --config $NEST_TMP/nest.lua > $NEST_TMP/log 2>&1\", { workspace = \"special:bunniepreview silent\" })" >/dev/null
     sleep 4
     name=$(ls "$runtime" | grep -vxFf "$NEST_TMP/before" | head -1)
     [ -n "$name" ] || { echo "The test session did not start:" >&2; tail -3 "$NEST_TMP/log" >&2; exit 1; }

@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
         s = p.with_suffix(".svg").read_text()
         head = re.search(r'viewBox="[^"]+"', s).group(0)
         layers += re.search(r"<g .*</g>", s, re.S).group(0).replace('fill="#000000"', f'fill="{color}"') + "\n"
-out = pathlib.Path(os.environ.get("Y2K_ART", pathlib.Path(__file__).resolve().parent.parent / "art")) / f"{a.slot}.svg"
+out = pathlib.Path(os.environ.get("BUNNIE_ART", pathlib.Path(__file__).resolve().parent.parent / "art")) / f"{a.slot}.svg"
 out.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" {head}>\n{layers}</svg>\n')
 share = body.mean()
 print(f"{out.name}: figure covers {share:.0%} of the image" + ("  <- the outline probably has a gap, try a higher --gap" if share < .05 else ""))

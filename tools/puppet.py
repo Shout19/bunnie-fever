@@ -14,7 +14,7 @@ Writes art/<slot>/0001.png and so on. Delete that folder to go back to the still
 import argparse, math, pathlib, shutil, sys, tomllib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "common"))
 import numpy as np
-import y2k
+import fever
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
@@ -24,10 +24,10 @@ ap.add_argument("--frames", type=int, default=48); ap.add_argument("--fps", type
 ap.add_argument("--sway", type=float, default=.8, help="degrees"); ap.add_argument("--breathe", type=float, default=.008, help="share of the height")
 a = ap.parse_args()
 
-files = [y2k.ART / (a.slot + e) for e in (".svg", ".png", ".webp") if (y2k.ART / (a.slot + e)).exists()]
+files = [fever.ART / (a.slot + e) for e in (".svg", ".png", ".webp") if (fever.ART / (a.slot + e)).exists()]
 if not files:
     sys.exit(f"art/{a.slot}.svg or .png is missing")
-src = y2k._open(files[0])[0]
+src = fever._open(files[0])[0]
 src = src.crop(src.getbbox())
 H = 1000                                                # all joints are given for this height
 src = src.resize((round(src.width * H / src.height), H), Image.LANCZOS)
@@ -79,7 +79,7 @@ def bend(x, y, j, t):
     return x - dx + dx * np.cos(g) + dy * np.sin(g), y - dy - dx * np.sin(g) + dy * np.cos(g)
 
 
-out = y2k.ART / a.slot
+out = fever.ART / a.slot
 shutil.rmtree(out, ignore_errors=True); out.mkdir()
 base_x, base_y = W / 2, P + H                           # it stands here, the feet do not move
 for i in range(a.frames):
