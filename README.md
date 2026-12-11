@@ -32,7 +32,7 @@ The version with the album cover comes with its own bunny too:
 
 ![Lock screen with three pixel bunnies, the right one wears yellow headphones and holds the album cover](assets/default-lock-album.jpg)
 
-Want the bunnies from my screenshots instead? See [Get the real bunnies](#get-the-real-bunnies).
+Want the bunnies from my screenshots instead? See [Get the real bunnies](#get-the-real-bunnies). Or let [your AI agent](#let-your-ai-agent-do-it) install everything and find them for you.
 
 | Part | Runs on | What it does |
 | --- | --- | --- |
@@ -41,6 +41,42 @@ Want the bunnies from my screenshots instead? See [Get the real bunnies](#get-th
 | [`lock/`](lock) | [Hyprland](https://hypr.land) with [Quickshell](https://quickshell.org) | Animated bunnies, music controls, smooth fade in and out |
 
 The three parts do not need each other. Take what you like.
+
+## Let your AI agent do it
+
+Do you use a coding agent like Claude Code, Codex or Gemini CLI? Paste this prompt. It installs everything and gets the real assets for you:
+
+```text
+Install https://github.com/Shout19/bunnie-fever on this computer for me, with the
+real bunnies instead of the pixel bunny.
+
+1. Clone the repository and read README.md, art/README.md and lock/README.md
+   completely before you change anything.
+2. Check my system: distro, boot loader, monitor resolution, keyboard layout,
+   Hyprland version and whether greetd with noctalia-greeter already works. Tell me
+   which of the three parts (boot menu, login screen, lock screen) fit. Skip the
+   others, do not replace my boot loader or my login manager.
+3. Get the original figures as described under "Get the real bunnies". Use the links
+   there first. If something is missing, search the web for it and prefer official
+   NewJeans sources. Show me what you found and where it is from before you use it.
+   Leave out the bunny with the album cover, unless I tell you that the artist agreed.
+4. Save the files in art/ with exactly the names from the table. Cut out backgrounds
+   if needed. If my clip is not 720x900, adjust --crop and --letters. If my drawing
+   has another pose, find new joints with ./tools/puppet.py stand --show.
+5. Run the build scripts with my resolution and the preview scripts, look at the
+   screenshots yourself and fix what looks wrong. Then show them to me.
+6. Wait for my OK before you install. Back up every config file before you edit it.
+   For everything with sudo, give me the commands so that I can run them myself,
+   and start the boot menu with sudo ./install.sh --check.
+7. Add the lines for the lock screen to my Hyprland config. Do not lock my screen to
+   test it and never try passwords. Explain "If you get stuck" from lock/README.md
+   to me first, then I test it myself.
+8. At the end, tell me what you changed and how I undo it.
+
+The figures are only for my own computer. Do not upload or commit them anywhere.
+```
+
+The prompt tells the agent to ask before it installs something. Still, read the commands before you run them, especially the ones with `sudo`.
 
 ## Requirements
 
