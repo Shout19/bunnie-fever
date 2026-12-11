@@ -148,6 +148,7 @@ ShellRoot {
                 id: view
                 anchors.fill: parent
                 info: lockInfo
+                showAlbum: Quickshell.env("Y2K_LOCK_ALBUM") === "1"
                 onSubmit: pw => {
                     if (pam.active) return
                     lockInfo.message = ""; root.password = pw; lockInfo.checking = true

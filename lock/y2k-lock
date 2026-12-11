@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # y2k-lock: locks the screen with the animated bunny lock screen.
 #
+#   y2k-lock          two bunnies
+#   y2k-lock album    a third bunny holds the cover of the current song
+#
 # If it does not start, another locker takes over. If it crashes while locked,
 # the compositor keeps the screen locked and this script starts it again.
 #
@@ -9,6 +12,7 @@
 #   Y2K_LOCK_FALLBACK  command that locks if this lock screen fails
 #   Y2K_LOCK_AVATAR    path of a profile picture
 set -u
+[ "${1:-}" = album ] && export Y2K_LOCK_ALBUM=1
 DIR="${Y2K_LOCK_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/y2k-bunny/lock}"
 : "${XDG_RUNTIME_DIR:?}"
 LOG="$XDG_RUNTIME_DIR/y2k-lock.log"

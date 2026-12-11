@@ -119,6 +119,34 @@ def stand(t=0., colors=BLUE, wand=True):
     return c.im
 
 
+def listen(t=0., colors=BLUE):
+    """Sits with headphones and holds an album. The lock screen puts the cover of
+    the current song on top, at ALBUM (center x, center y, size, degrees)."""
+    c, w = Canvas(68, 80, colors), 2 * math.pi * t
+    nod = math.sin(2 * w)
+    y = round(.5 + .6 * nod)
+    c.part([("e", 48, 66, 4, 4)])                                                    # tail
+    c.part([("e", 23, 19 + y, 5, 16, -10 + 3 * nod)], shade=(-2, 0))                 # ears
+    c.part([("e", 23, 20 + y, 2, 11, -10 + 3 * nod)], "ear", outline=False)
+    c.part([("e", 40, 19 + y, 5, 16, 12 + 3 * nod)], shade=(-2, 0))
+    c.part([("e", 40, 20 + y, 2, 11, 12 + 3 * nod)], "ear", outline=False)
+    c.part([("e", 31.5, 64, 15, 12)], shade=(-3, -2))                                # body
+    c.part([("e", 31, 39 + y, 17, 14)], shade=(-2, -3))                              # head
+    band = [(31 + 18 * math.cos(a), 39 + y - 16 * math.sin(a)) for a in (math.pi * i / 24 for i in range(25))]
+    d = ImageDraw.Draw(c.im)
+    d.line(band, fill=hex_rgba(c.c["ink"]), width=4); d.line(band, fill=hex_rgba(c.c["star"]), width=2)
+    for x in (13, 49):
+        c.part([("e", x, 40 + y, 3, 6)], "star")                                     # headphones
+    face(c, 30, 40 + y, happy=t < .8, blink=.88 < t < .94)
+    tap = 12 * max(0, math.sin(4 * w))
+    c.part([("e", 15, 75, 7, 4, -8)], shade=(0, -2)); c.part([("e", 48, 75, 7, 4, 8 - tap)], shade=(0, -2))
+    c.part([("e", 17, 62, 6, 4, 24)]); c.part([("e", 46, 62, 6, 4, -24)])            # arms, the album covers the paws
+    return c.im
+
+
+ALBUM = (31.5, 66, 23, -5)
+
+
 def rest(t=0., colors=BLUE):
     """Bunny lying on its belly and kicking its feet."""
     c, w = Canvas(84, 46, colors), 2 * math.pi * t
@@ -203,8 +231,8 @@ def crop(im):
 
 if __name__ == "__main__":
     import pathlib
-    poses = [stand(i / 8) for i in range(8)] + [rest(i / 8) for i in range(8)] + [stand(0, PINK), hop(), HEART, CARROT, COOKIE]
-    sheet = Image.new("RGBA", (8 * 88, 3 * 84), "#2448cf")
+    poses = [stand(i / 8) for i in range(8)] + [rest(i / 8) for i in range(8)] + [listen(i / 8) for i in range(8)] + [stand(0, PINK), hop(), HEART, CARROT, COOKIE]
+    sheet = Image.new("RGBA", (8 * 88, 4 * 84), "#2448cf")
     for i, p in enumerate(poses):
         sheet.alpha_composite(p, (i % 8 * 88 + 2, i // 8 * 84 + 2))
     sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST).save(pathlib.Path(__file__).with_name("bunny-sheet.png"))

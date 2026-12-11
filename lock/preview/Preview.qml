@@ -21,13 +21,14 @@ Window {
         property bool playing: true
         property string title: "Your song"
         property string artist: "Your player"
-        property url cover: ""
+        property url cover: Qt.resolvedUrl("../build/images/star2.png")
         property real position: 84
         property real length: 168
     }
     LockView {
         id: view
         anchors.fill: parent; info: demo
+        showAlbum: Qt.application.arguments.indexOf("album") >= 0
         onSubmit: { demo.errors++; demo.message = "Wrong password" }
         onMusic: demo.playing = !demo.playing
         onSeek: f => demo.position = f * demo.length

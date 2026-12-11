@@ -115,10 +115,12 @@ def settings(slot, **defaults):
 PLACES = {
     "stand": dict(center=520, baseline=1262, height=800, fps=20),
     "rest": dict(center=1330, baseline=573, height=286, fps=12),
+    "cover": dict(center=2006, baseline=1371, height=626, fps=18, album=[1816, 1133, 196, -17]),
 }
 BUILTIN = {                       # pixel bunny: whole pixel sizes keep it sharp
     "stand": (bunny.stand, dict(center=500, baseline=1262, scale=10), 40),
     "rest": (bunny.rest, dict(center=1300, baseline=568, scale=6), 40),
+    "cover": (bunny.listen, dict(center=2060, baseline=1300, scale=8), 40),
 }
 
 
@@ -137,6 +139,15 @@ def figure(slot):
     w, h = round(ims[0].width * f), round(ims[0].height * f)
     how = Image.LANCZOS if has(slot) else Image.NEAREST
     return [i if i.size == (w, h) else _resize(i, (w, h), how) for i in ims], p["fps"], (round(x), round(y), w, h)
+
+
+def album():
+    """Where the album cover goes: center x, center y, size, degrees on the stage."""
+    if has("cover"):
+        return settings("cover", **PLACES["cover"])["album"]
+    _, _, (x, y, _, _) = figure("cover")
+    s, (ax, ay, size, deg) = BUILTIN["cover"][1]["scale"], bunny.ALBUM
+    return [round(x + ax * s), round(y + ay * s), size * s, deg]
 
 
 def _resize(im, size, how):

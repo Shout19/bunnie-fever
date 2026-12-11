@@ -15,6 +15,13 @@ baseline = 573
 height = 286
 fps = 12
 
+[cover]                 # third figure, only with "y2k-lock album"
+center = 2006
+baseline = 1371
+height = 626
+fps = 18
+album = [1816, 1133, 196, -17]      # the album cover: center x, center y, size, degrees
+
 # ── Boot menu: x and y are the middle of the image ──
 [cast-1]
 x = 1585

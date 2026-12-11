@@ -6,13 +6,19 @@ Boot menu, login screen and lock screen for Linux in one Y2K look: chrome stars,
 
 That is the lock screen on my desktop. Click it for the [full video](assets/lock.mp4) in 1080p.
 
+There is a second version with a third bunny that dances to your music and holds the cover of the current song:
+
+![Lock screen with a third bunny on the right that lies on its back and holds an album cover](assets/lock-album.jpg)
+
+<sub>Third bunny: fan art by **starrydynasty** on DeviantArt, found through [this Wallpaper Engine wallpaper](https://steamcommunity.com/sharedfiles/filedetails/?id=2990598821) by loonatic on Steam. Redrawn and animated for my own desktop.</sub>
+
 ![Login screen in the same blue with both bunnies and the password box in the middle](assets/login.jpg)
 
 ![Boot menu that looks like an old Korean homepage, with five cartoon characters around a big heart](assets/grub.jpg)
 
 The rest of my desktop is in [chromakaze](https://github.com/Shout19/chromakaze).
 
-> **Fan project.** Not affiliated with or endorsed by ADOR, HYBE or Cartoon Network. The characters in these three pictures belong to their respective owners and are not included in this repository.
+> **Fan project.** Not affiliated with or endorsed by ADOR, HYBE or Cartoon Network. The characters in these four pictures belong to their respective owners and artists and are not included in this repository.
 
 ## What you get
 
@@ -21,6 +27,10 @@ Out of the box, a pixel bunny made for this repository takes their place. It bre
 | Boot menu | Login screen | Lock screen |
 | --- | --- | --- |
 | ![Boot menu with a pink pixel bunny in front of a heart](assets/default-grub.jpg) | ![Login screen with a standing and a lying pixel bunny](assets/default-login.jpg) | ![Lock screen with the same pixel bunnies and a music panel](assets/default-lock.jpg) |
+
+The version with the album cover comes with its own bunny too:
+
+![Lock screen with three pixel bunnies, the right one wears yellow headphones and holds the album cover](assets/default-lock-album.jpg)
 
 You can use your own figures, for all screens or only for some of them. The [guide in `art/`](art/README.md) explains it, with the exact positions and the tools behind my version.
 
@@ -109,6 +119,8 @@ hl.layer_rule({ name = "y2k-lock-fade", match = { namespace = "y2k-lock-fade" },
 hl.bind("SUPER + L", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/y2k-lock"))
 ```
 
+For the version with the album cover, use `y2k-lock album` instead of `y2k-lock`, or put it on a second key. `./preview.sh album` shows it.
+
 Please read [If you get stuck](lock/README.md#if-you-get-stuck) before you lock for the first time. It takes one minute and explains how to get back in if something goes wrong. The same page covers the settings and how the password is handled.
 
 To lock automatically, use `y2k-lock` as the lock command of your idle daemon, for example `lock_cmd` in hypridle.
@@ -148,6 +160,7 @@ Run `build.py` and `install.sh` of that part again afterwards.
 ## Credits
 
 - [NewJeans](https://www.youtube.com/@NewJeans_official) for the inspiration
+- starrydynasty on DeviantArt for the bunny with the album cover in my screenshot, and loonatic for the [Steam wallpaper](https://steamcommunity.com/sharedfiles/filedetails/?id=2990598821) that gave me the idea
 - [Quickshell](https://quickshell.org), [Hyprland](https://github.com/hyprwm/Hyprland) and [noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter), which do the hard part
 - [Galmuri](https://github.com/quiple/galmuri) by quiple and [Black Han Sans](https://fonts.google.com/specimen/Black+Han+Sans) by Zess Type for the Korean lettering
 - [Tabler Icons](https://tabler.io/icons) for the icons on the lock screen

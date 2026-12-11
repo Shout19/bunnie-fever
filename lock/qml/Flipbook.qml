@@ -9,7 +9,9 @@ Item {
     property int frames: 1
     property real fps: 12
     property int frame: 0
+    property bool playing: true
     property real start: Date.now()
+    onPlayingChanged: if (playing) start = Date.now() - frame / fps * 1000        // go on where it stopped
     clip: true
 
     Image {
@@ -25,7 +27,7 @@ Item {
         onStatusChanged: if (status === Image.Ready) book.start = Date.now()
     }
     Timer {
-        running: book.frames > 1 && sheet.status === Image.Ready
+        running: book.playing && book.visible && book.frames > 1 && sheet.status === Image.Ready
         interval: 500 / book.fps; repeat: true
         onTriggered: book.frame = Math.floor((Date.now() - book.start) / 1000 * book.fps) % book.frames
     }

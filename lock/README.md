@@ -32,6 +32,13 @@ This opens the lock screen as a normal window. It does not lock and does not che
 
 Wrong passwords count as failed logins. On many systems, three of them block your account for ten minutes.
 
+## Two versions
+
+| Command | What you see |
+| --- | --- |
+| `y2k-lock` | Two bunnies, the album cover is in the music panel |
+| `y2k-lock album` | A third bunny holds the album cover and dances while music is playing |
+
 ## Settings
 
 Set these as environment variables, for example in the keybind:
