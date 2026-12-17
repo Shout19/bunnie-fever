@@ -6,8 +6,9 @@ import "../build"
 Window {
     id: w
     readonly property string shot: Qt.application.arguments.find(a => a.endsWith(".png")) || ""
-    width: 1600; height: 900; visible: true; title: "bunnie-lock preview"; color: "#2448cf"
+    width: 1600; height: 900; visible: true; title: "bunnie-lock preview"; color: colors.base
     visibility: shot ? Window.FullScreen : Window.Windowed
+    Scheme { id: colors }
     QtObject {
         id: demo
         property string user: "bunny"

@@ -1,5 +1,5 @@
 # Login screen of bunnie-fever for noctalia-greeter.
-# install.sh fills in @USER@, @LAYOUT@ and the monitor blocks at the end.
+# build.py fills in the colors, install.sh @USER@, @LAYOUT@ and the monitor blocks at the end.
 # Back to the previous look: sudo ./uninstall.sh
 
 [user]
@@ -19,26 +19,26 @@ scheme_selector_position = "hidden"
 # on_surface colors the clock and the name.
 [appearance.palette]
 primary            = "#ffffff"
-on_primary         = "#1d3cbd"
-secondary          = "#bcd0ff"
-on_secondary       = "#14298a"
-tertiary           = "#ffc4e1"
-on_tertiary        = "#14298a"
-error              = "#ffb3cf"
-on_error           = "#14298a"
-surface            = "#1c39b5"
+on_primary         = "@DARK@"
+secondary          = "@SECONDARY@"
+on_secondary       = "@DEEP@"
+tertiary           = "@TERTIARY@"
+on_tertiary        = "@DEEP@"
+error              = "@ERROR@"
+on_error           = "@DEEP@"
+surface            = "@INNER@"
 on_surface         = "#ffffff"
-surface_variant    = "#1f3fc4"
-on_surface_variant = "#d5e0ff"
+surface_variant    = "@BOX@"
+on_surface_variant = "@SOFT@"
 outline            = "#ffffff66"
-shadow             = "#0b1c70"
+shadow             = "@SHADE@"
 hover              = "#ffffff"
-on_hover           = "#1d3cbd"
+on_hover           = "@DARK@"
 
 [appearance.wallpaper]
 path = "@STATE@/bunnie-login.jpg"
 fill_mode = "crop"
-fill_color = "#2448cf"
+fill_color = "@BASE@"
 
 [clock]
 enabled = true

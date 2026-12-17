@@ -8,7 +8,8 @@ Item {
     property color borderColor: "white"
     property int borderWidth: 2
     property int fallback: 0          // icon while there is no image
-    Rectangle { anchors.fill: parent; radius: round.radius; color: "#1c39b5" }
+    readonly property Scheme scheme: Scheme {}
+    Rectangle { anchors.fill: parent; radius: round.radius; color: round.scheme.inner }
     Icon { anchors.centerIn: parent; visible: img.status !== Image.Ready && round.fallback > 0; code: round.fallback; font.pixelSize: round.width * .4 }
     Image { id: img; anchors.fill: parent; source: round.source; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize.width: 320; visible: false }
     Rectangle { id: shape; anchors.fill: parent; radius: round.radius; visible: false; layer.enabled: true }

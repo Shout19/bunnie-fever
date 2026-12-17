@@ -69,12 +69,20 @@ def sparkle(x, y, r, o=1, glow=""):
 
 # ── Your own images ──────────────────────────────────────────────────────────
 def _files(slot):
-    folder = ART / slot
+    for base in ([ART / SCHEME] if SCHEME != "blue" else []) + [ART]:
+        found = _files_in(base, slot)
+        if found:
+            return found
+    return []
+
+
+def _files_in(base, slot):
+    folder = base / slot
     if folder.is_dir():
         return sorted(p for p in folder.iterdir() if p.suffix.lower() in (".png", ".webp"))
     for ext in (".svg", ".png", ".webp", ".gif"):
-        if (ART / (slot + ext)).exists():
-            return [ART / (slot + ext)]
+        if (base / (slot + ext)).exists():
+            return [base / (slot + ext)]
     return []
 
 
@@ -103,8 +111,10 @@ def frames(slot):
 
 
 def settings(slot, **defaults):
-    """Position and speed. Order: defaults, art/<slot>/art.toml, art/art.toml."""
-    for f, pick in ((ART / slot / "art.toml", lambda d: d), (ART / "art.toml", lambda d: d.get(slot, {}))):
+    """Position and speed. Order: defaults, art.toml next to the frames, art/art.toml."""
+    found = _files(slot)
+    folder = found[0].parent if found and found[0].parent.name == slot else ART / slot
+    for f, pick in ((folder / "art.toml", lambda d: d), (ART / "art.toml", lambda d: d.get(slot, {}))):
         if f.exists():
             defaults.update(pick(tomllib.loads(f.read_text())))
     return defaults
@@ -155,29 +165,73 @@ def _resize(im, size, how):
     return im.convert("RGBa").resize(size, how).convert("RGBA") if how != Image.NEAREST else im.resize(size, how)
 
 
-# ── Blue scene behind login and lock screen ──────────────────────────────────
+# ── Color schemes ────────────────────────────────────────────────────────────
+# blue like the bunny of "New Jeans", red like the one of "Ditto" (white with red
+# lines), black like the one of "OMG" (dark with white lines). Red is the blue
+# palette turned to the hue of Ditto, with the same steps.
+SCHEMES = {
+    "blue": dict(
+        gradient=("#3a63ea", "#2448cf", "#1a37b4"), shade="#0b1c70", shade_opacity=".5",
+        base="#2448cf", box="#1f3fc4", inner="#1c39b5", soft="#d5e0ff", error="#ffb3cf",
+        dark="#1d3cbd", deep="#14298a", secondary="#bcd0ff", tertiary="#ffc4e1",
+        # colors of the figures: fill, accent (like the phone), lines
+        figure=("#ffffff", "#a9c2ff", "#1531a6"), stars=""),
+    "red": dict(
+        gradient=("#dc374f", "#c3223a", "#a9182e"), shade="#690a19", shade_opacity=".5",
+        base="#c3223a", box="#b81d34", inner="#aa1a30", soft="#ffd5dc", error="#ffe3a3",
+        dark="#b21b32", deep="#821323", secondary="#ffbcc7", tertiary="#ffd9a8",
+        figure=("#ffffff", "#ffa9b6", "#9c1428"), stars="red-"),
+    "black": dict(
+        gradient=("#2b2b2f", "#161618", "#0b0b0c"), shade="#000000", shade_opacity=".6",
+        base="#161618", box="#1d1d20", inner="#18181a", soft="#d4d4da", error="#ffb3b3",
+        dark="#161618", deep="#161618", secondary="#cfcfd6", tertiary="#e6e6ea",
+        figure=("#29292d", "#8d8d94", "#f2f2f4"), stars="black-"),
+}
+SCHEME = "blue"
+
+
+def use(scheme):
+    """Picks the color scheme for everything that follows. Images in art/<scheme>/ win over art/."""
+    global SCHEME
+    if scheme not in SCHEMES:
+        sys.exit(f"Unknown color scheme {scheme!r}, use one of: " + ", ".join(SCHEMES))
+    SCHEME = scheme
+    return SCHEMES[scheme]
+
+
+def colors():
+    return SCHEMES[SCHEME]
+
+
+def star(name):
+    """Chrome star in the colors of the scheme, name is star2 or star3."""
+    return STARS / f"{colors()['stars']}{name}.png"
+
+
+# ── Scene behind login and lock screen ───────────────────────────────────────
 STAR_PLACES = [("star3", 2270, 300, 600, 10), ("star2", 1990, 1110, 320, -20), ("star2", 200, 250, 230, 14), ("star3", 1850, 660, 110, -30)]
 SPARKLES = [(930, 330, 26), (2400, 830, 34), (1130, 1230, 20), (300, 560, 18)]
-BLUE = "#2448cf"
 
 
-def blue_scene(shadow):
+def scene(shadow):
     """Gradient, dot pattern and the shadow under the standing figure."""
     cx, cy, r = shadow
+    c = colors()
+    top, middle, bottom = c["gradient"]
     return f'''<defs>
-<linearGradient id="g" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#3a63ea"/><stop offset=".55" stop-color="{BLUE}"/><stop offset="1" stop-color="#1a37b4"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="{top}"/><stop offset=".55" stop-color="{middle}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>
 <pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.5" fill="#fff"/></pattern>
 <radialGradient id="m1" gradientUnits="userSpaceOnUse" cx="430" cy="1180" r="1150"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <radialGradient id="m2" gradientUnits="userSpaceOnUse" cx="2330" cy="240" r="950"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <mask id="m"><rect width="2560" height="1440" fill="url(#m1)"/><rect width="2560" height="1440" fill="url(#m2)"/></mask>
-<radialGradient id="s"><stop offset="0" stop-color="#0b1c70" stop-opacity=".5"/><stop offset="1" stop-color="#0b1c70" stop-opacity="0"/></radialGradient>
+<radialGradient id="s"><stop offset="0" stop-color="{c["shade"]}" stop-opacity="{c["shade_opacity"]}"/><stop offset="1" stop-color="{c["shade"]}" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="2560" height="1440" fill="url(#g)"/><rect width="2560" height="1440" fill="url(#p)" mask="url(#m)"/>
 <ellipse cx="{cx}" cy="{cy - 6}" rx="{r}" ry="34" fill="url(#s)"/>'''
 
 
-def flat(im, path, background=BLUE):
+def flat(im, path, background=None):
     """Saves a JPEG without alpha channel."""
-    out = Image.new("RGB", im.size, background)
+    out = Image.new("RGB", im.size, background or colors()["base"])
     out.paste(im, (0, 0), im)
     out.save(path, quality=94, subsampling=0)

@@ -19,6 +19,8 @@ ShellRoot {
             || all.find(p => p.identity === "Spotify") || all[0] || null
     }
 
+    Scheme { id: lockColors }
+
     QtObject {
         id: lockInfo
         property string user: Quickshell.env("USER")
@@ -139,7 +141,7 @@ ShellRoot {
         onLockedChanged: if (!locked && !root.allowed) { console.error("LOCK: refused"); Qt.exit(3) }
         WlSessionLockSurface {
             id: surface
-            color: "#2448cf"
+            color: lockColors.base
             Connections {
                 target: root
                 function onCapture() { const n = surface.screen.name; view.grabToImage(r => root.captured(n, r)) }

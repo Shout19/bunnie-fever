@@ -1,6 +1,6 @@
 # bunnie-fever
 
-Boot menu, login screen and lock screen for Linux in one Y2K look: chrome stars, glossy hearts, pixel fonts and a bunny that waits for you on every screen. Inspired by NewJeans and Korean homepages from the 2000s.
+Boot menu, login screen, lock screen and a Spotify theme for Linux in one Y2K look: chrome stars, glossy hearts, pixel fonts and a bunny that waits for you on every screen. In blue, red or black. Inspired by NewJeans and Korean homepages from the 2000s.
 
 [![The desktop fades into a blue lock screen with two animated bunnies, floating chrome stars and the current song](assets/lock.webp)](assets/lock.mp4)
 
@@ -18,7 +18,19 @@ There is a second version with a third bunny that dances to your music and holds
 
 The rest of my desktop is in [chromakaze](https://github.com/Shout19/chromakaze).
 
-> **Fan project.** Not affiliated with or endorsed by ADOR, HYBE or Cartoon Network. The characters in these four pictures belong to their respective owners and artists and are not included in this repository.
+### Three colors
+
+Blue like the bunny of "New Jeans", red like the one of "Ditto" (white with red lines) and black like the one of "OMG" (dark with white lines). Login screen, lock screen and Spotify come in all three, the boot menu stays blue.
+
+| | Blue | Red | Black |
+| --- | --- | --- | --- |
+| Lock screen | ![Blue lock screen](assets/lock-blue.jpg) | ![Red lock screen with white bunnies with red lines and pink chrome stars](assets/lock-red.jpg) | ![Black lock screen with dark bunnies with white lines and silver chrome stars](assets/lock-black.jpg) |
+| Login screen | ![Blue login screen](assets/login.jpg) | ![Red login screen](assets/login-red.jpg) | ![Black login screen](assets/login-black.jpg) |
+| Spotify, full screen | ![Spotify in blue with the bunnies on the stage of the lock screen](assets/spotify-blue.jpg) | ![Spotify in red](assets/spotify-red.jpg) | ![Spotify in black](assets/spotify-black.jpg) |
+
+How to pick a color: [Colors](#colors). The Spotify theme is under [Spotify](#spotify).
+
+> **Fan project.** Not affiliated with or endorsed by ADOR, HYBE or Cartoon Network. The characters in these screenshots belong to their respective owners and artists and are not included in this repository. That goes for the Spotify screenshots too: you get the bunnies yourself, see [Get the real bunnies](#get-the-real-bunnies).
 
 ## What you get
 
@@ -39,8 +51,9 @@ Want the bunnies from my screenshots instead? See [Get the real bunnies](#get-th
 | [`grub/`](grub) | GRUB | Boot menu with a countdown bunny, built for your resolution |
 | [`login/`](login) | [greetd](https://sr.ht/~kennylevinsen/greetd/) with [noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter) | Same scene as the lock screen, as a still image |
 | [`lock/`](lock) | [Hyprland](https://hypr.land) with [Quickshell](https://quickshell.org) | Animated bunnies, music controls, smooth fade in and out |
+| [`spotify/`](spotify) | Spotify with [Spicetify](https://spicetify.app) | The lock screen look in Spotify, the bunnies dance while music plays |
 
-The three parts do not need each other. Take what you like.
+The parts do not need each other. Take what you like. Only Spotify takes its images from the lock screen, so you build that one first, but you do not have to install it.
 
 ## Let your AI agent do it
 
@@ -53,9 +66,10 @@ real bunnies instead of the pixel bunny.
 1. Clone the repository and read README.md, art/README.md and lock/README.md
    completely before you change anything.
 2. Check my system: distro, boot loader, monitor resolution, keyboard layout,
-   Hyprland version and whether greetd with noctalia-greeter already works. Tell me
-   which of the three parts (boot menu, login screen, lock screen) fit. Skip the
-   others, do not replace my boot loader or my login manager.
+   Hyprland version, whether greetd with noctalia-greeter already works and whether
+   Spicetify is set up. Tell me which parts (boot menu, login screen, lock screen,
+   Spotify) fit. Skip the others, do not replace my boot loader or my login manager.
+   Ask me which color I want: blue, red or black.
 3. Get the original figures as described under "Get the real bunnies". Use the links
    there first. If something is missing, search the web for it and prefer official
    NewJeans sources. Show me what you found and where it is from before you use it.
@@ -63,7 +77,8 @@ real bunnies instead of the pixel bunny.
 4. Save the files in art/ with exactly the names from the table. Cut out backgrounds
    if needed. If my clip is not 720x900, adjust --crop and --letters. If my drawing
    has another pose, find new joints with ./tools/puppet.py stand --show.
-5. Run the build scripts with my resolution and the preview scripts, look at the
+   For red or black, run ./tools/recolor.py with that color afterwards.
+5. Run the build scripts with my resolution and color and the preview scripts, look at the
    screenshots yourself and fix what looks wrong. Then show them to me.
 6. Wait for my OK before you install. Back up every config file before you edit it.
    For everything with sudo, give me the commands so that I can run them myself,
@@ -95,6 +110,7 @@ yay -S --needed ttf-lexend-fonts-git
 | Login screen | `greetd` `noctalia-greeter`, already set up and working |
 | Lock screen | `quickshell` `grim` `jq` |
 | Your own figures | `potrace` `ffmpeg` |
+| Spotify | [Spicetify](https://spicetify.app), already set up and working |
 
 ```bash
 git clone https://github.com/Shout19/bunnie-fever.git
@@ -163,6 +179,88 @@ To lock automatically, use `bunnie-lock` as the lock command of your idle daemon
 
 Remove it: `./uninstall.sh`, then delete the lines from your Hyprland config.
 
+## Spotify
+
+The Spotify theme uses the images of the lock screen: background, stars and both bunnies. So build the lock screen first, in the color you want. You do not have to install it.
+
+```bash
+./lock/build.py --scheme blue   # or red, black
+cd spotify
+./build.py
+./install.sh                    # Spotify restarts once
+```
+
+> **The bunnies are not included.** Out of the box you get the pixel bunny in Spotify too. The bunnies in my screenshots come from [Get the real bunnies](#get-the-real-bunnies), you have to get them yourself.
+
+The colors of Spotify itself are in [`spotify/color.ini`](spotify/color.ini), one section per color scheme. `install.sh` picks the one you built with:
+
+```ini
+[Blue]
+text               = ffffff
+subtext            = d5e0ff
+main               = 2448cf
+sidebar            = 1f3fc4
+player             = 1c39b5
+button             = ffffff
+notification-error = ffb3cf
+
+[Red]
+text               = ffffff
+subtext            = ffd5dc
+main               = c3223a
+sidebar            = b81d34
+player             = aa1a30
+button             = ffffff
+notification-error = ffe3a3
+
+[Black]
+text               = ffffff
+subtext            = d4d4da
+main               = 161618
+sidebar            = 1d1d20
+player             = 18181a
+button             = ffffff
+notification-error = ffb3b3
+```
+
+This is a short version, the file has all fields. Afterwards your Spicetify config has these lines:
+
+```ini
+current_theme          = bunnie-fever
+color_scheme           = Red
+inject_css             = 1
+inject_theme_js        = 1
+replace_colors         = 1
+```
+
+With the [Full App Display](https://spicetify.app/docs/customization/extensions#full-app-display) extension of Spicetify, the full screen view becomes the stage of the lock screen with both bunnies and the song in the middle. Turn it on with `spicetify config extensions fullAppDisplay.js`, then `spicetify apply`.
+
+To change the color, build the lock screen again with another `--scheme`, then `./build.py` and `./install.sh` here.
+
+Back to your old theme: `./uninstall.sh`. It writes back the five lines from above as they were before the first install.
+
+## Colors
+
+Login screen, lock screen and Spotify come in `blue`, `red` and `black`. Build them with `--scheme`:
+
+```bash
+./login/build.py --height 1440 --scheme red
+./lock/build.py --scheme red
+./spotify/build.py              # takes the color of the lock screen
+```
+
+Then install them as described above. Each part can have its own color. The pixel bunny keeps its colors in every scheme.
+
+Your own figures from `art/` stay as they are. To paint them in the new color, run this once:
+
+```bash
+./tools/recolor.py red          # or black
+```
+
+It writes copies to `art/red/` (or `art/black/`), the build scripts take them before the ones in `art/`. So you can switch between the colors at any time. More on it in the [guide in `art/`](art/README.md#other-colors).
+
+All colors are in `SCHEMES` in `common/fever.py`. A new scheme there works in every part. For Spotify, it also needs a section with its name in `spotify/color.ini`.
+
 ## Get the real bunnies
 
 The original characters are not part of this repository, so you get them from the source and save them in the `art/` folder. Use exactly these file names, the build scripts look for them.
@@ -188,10 +286,14 @@ Run everything from the main folder of this repository:
 ./tools/cutout.py drawing.jpg stand
 ./tools/puppet.py stand --joints art/joints.example.toml
 
-# 3. Build the screens again
+# 3. Only for red or black: paint them in that color
+./tools/recolor.py red
+
+# 4. Build the screens again, with --scheme red or black if you like
 ./grub/build.py --size 2560x1440
 ./login/build.py --height 1440
 ./lock/build.py
+./spotify/build.py
 ```
 
 The numbers in step 1 fit a clip with 720x900 pixels. The images for the boot menu need a transparent background, which you can make with GIMP or a similar program.
@@ -210,7 +312,8 @@ art/
 ├── cast-5.png             bottom right
 ├── mascot.png
 ├── logo.png
-└── cover.png
+├── cover.png
+└── red/ black/            from step 3, the same figures in other colors
 ```
 
 Look at the result with `preview.sh` and install it as described above. Git ignores these images, so you cannot upload them by accident. Please keep them for yourself.
@@ -224,14 +327,15 @@ bunnie-fever
 ├── art/               your own figures go here, with a guide
 ├── common/
 │   ├── bunny.py       the pixel bunny
-│   ├── fever.py       drawing helpers, positions of the figures
+│   ├── fever.py       drawing helpers, color schemes, positions of the figures
 │   ├── nested.sh      hidden test session for screenshots
 │   ├── stars/         chrome stars, hearts and pearls, rendered in Blender
 │   └── fonts/         pixel font and Korean display font
 ├── grub/              boot menu
 ├── login/             login screen
 ├── lock/              lock screen
-└── tools/             turn a drawing or a clip into an animated figure
+├── spotify/           Spotify theme for Spicetify
+└── tools/             turn a drawing or a clip into an animated figure, recolor it
 ```
 
 ## Change it
@@ -240,9 +344,11 @@ bunnie-fever
 | --- | --- |
 | Use my own figures | [`art/README.md`](art/README.md) |
 | Move or resize a figure | `art/art.toml`, see [`art/art.example.toml`](art/art.example.toml) |
-| Change the blue background | `blue_scene` in `common/fever.py` |
+| Pick another color | [Colors](#colors) |
+| Change the colors | `SCHEMES` in `common/fever.py`, for Spotify also `spotify/color.ini` |
 | Change colors of the boot menu | The color names at the top of `grub/build.py` |
 | Change texts on the lock screen | `lock/qml/LockView.qml` |
+| Change the Spotify theme | `spotify/user.css` and `spotify/theme.js` |
 | Hide the music panel | `showMusic` in `lock/qml/LockView.qml` |
 
 Run `build.py` and `install.sh` of that part again afterwards.
@@ -251,7 +357,7 @@ Run `build.py` and `install.sh` of that part again afterwards.
 
 - [NewJeans](https://www.youtube.com/@NewJeans_official) for the inspiration
 - starrydynasty on DeviantArt for the bunny with the album cover in my screenshot, and loonatic for the [Steam wallpaper](https://steamcommunity.com/sharedfiles/filedetails/?id=2990598821) that gave me the idea
-- [Quickshell](https://quickshell.org), [Hyprland](https://github.com/hyprwm/Hyprland) and [noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter), which do the hard part
+- [Quickshell](https://quickshell.org), [Hyprland](https://github.com/hyprwm/Hyprland), [noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter) and [Spicetify](https://spicetify.app), which do the hard part
 - [Galmuri](https://github.com/quiple/galmuri) by quiple and [Black Han Sans](https://fonts.google.com/specimen/Black+Han+Sans) by Zess Type for the Korean lettering
 - [Tabler Icons](https://tabler.io/icons) for the icons on the lock screen
 - [Lexend](https://www.lexend.com) for everything else you read

@@ -1,0 +1,337 @@
+/* bunnie-fever for Spotify: the look of the lock screen with dot pattern,
+   chrome stars and the bunnies from lock/build.
+   build.py fills in {{color:NAME}}, {{image:NAME}} and the generated parts,
+   then install.sh copies the result to Spicetify. */
+
+:root {
+	--bf-box: {{color:box}};
+	--bf-box-dense: {{color:box-dense}};
+	--bf-line: rgba(255, 255, 255, 0.4);
+	--bf-soft: {{color:soft}};
+	--bf-dark: {{color:dark}};
+	--bf-font: "Lexend", "Noto Sans CJK KR", "Noto Sans CJK JP", sans-serif;
+	--bf-sparkle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath fill='white' d='M0-50Q5-5 50 0Q5 5 0 50Q-5 5-50 0Q-5-5 0-50Z'/%3E%3C/svg%3E");
+}
+
+/* ── Font ────────────────────────────────────────────────── */
+:root,
+body {
+	--encore-body-font-stack: var(--bf-font) !important;
+	--encore-title-font-stack: var(--bf-font) !important;
+	--encore-variable-font-stack: var(--bf-font) !important;
+	--font-family: var(--bf-font) !important;
+}
+body,
+button,
+input {
+	font-family: var(--bf-font) !important;
+}
+
+/* ── Background and panels ───────────────────────────────── */
+body {
+	background: {{color:base}} url("{{image:background}}") center / cover no-repeat fixed !important;
+}
+.Root__top-container {
+	position: relative;
+	z-index: 1;
+	background: transparent !important;
+}
+.Root__globalNav,
+.Root__now-playing-bar {
+	background: transparent !important;
+}
+.Root__nav-bar,
+.Root__main-view,
+.Root__right-sidebar-peek {
+	background-color: var(--bf-box) !important;
+	border: 2px solid var(--bf-line) !important;
+	border-radius: 20px !important;
+	backdrop-filter: blur(6px);
+}
+.Root__main-view .main-view-container,
+.Root__main-view .main-view-container__scroll-node-child {
+	background: transparent !important;
+}
+
+/* Player bar as a card, like the music card of the lock screen */
+.main-nowPlayingBar-container {
+	background-color: var(--bf-box-dense) !important;
+	border: 2px solid var(--bf-line) !important;
+	border-radius: 20px !important;
+	margin: 0 8px 8px;
+	backdrop-filter: blur(6px);
+}
+
+/* "Playing on <device>" at the bottom of the card, white otherwise */
+.main-nowPlayingBar-container > .encore-bright-accent-set {
+	--background-base: transparent !important;
+	--text-base: var(--bf-soft) !important;
+	--text-bright-accent: var(--bf-soft) !important;
+	background: transparent !important;
+	color: var(--bf-soft) !important;
+	border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+.main-nowPlayingBar-container > .encore-bright-accent-set * {
+	color: var(--bf-soft) !important;
+	fill: var(--bf-soft) !important;
+}
+
+/* Search field and buttons at the top */
+.Root__globalNav input,
+.Root__globalNav form > div {
+	background-color: var(--bf-box-dense) !important;
+	border-radius: 14px !important;
+}
+
+/* ── Buttons: white with a colored icon ──────────────────── */
+[data-encore-id="buttonPrimary"] > span,
+[data-testid="control-button-playpause"] {
+	background-color: #fff !important;
+	color: var(--bf-dark) !important;
+}
+[data-encore-id="buttonPrimary"] > span svg,
+[data-testid="control-button-playpause"] svg {
+	fill: var(--bf-dark) !important;
+	color: var(--bf-dark) !important;
+}
+[data-encore-id="chip"] {
+	border-radius: 12px !important;
+}
+
+/* Progress and volume: white on a light track */
+.x-progressBar-progressBarBg,
+[data-testid="progress-bar-background"] {
+	--bg-color: rgba(255, 255, 255, 0.22) !important;
+	--fg-color: #fff !important;
+	--is-active-fg-color: #fff !important;
+}
+
+/* ── Decoration above the panels, clicks go through ──────── */
+#bf-front {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	pointer-events: none;
+}
+.bf-star {
+	position: absolute;
+	background: center / contain no-repeat;
+	animation: bf-float 9s ease-in-out infinite alternate;
+}
+.bf-big {
+	background-image: url("{{image:star3}}");
+}
+.bf-small {
+	background-image: url("{{image:star2}}");
+}
+/* Big star on the top right corner of the main view, small one bottom left */
+#bf-front .bf-big {
+	width: 140px;
+	height: 140px;
+	right: calc(var(--bf-mr, 300px) - 58px);
+	top: calc(var(--bf-mt, 64px) - 66px);
+	--bf-turn: 10deg;
+}
+#bf-front .bf-small {
+	width: 84px;
+	height: 84px;
+	/* never left of 240px, the lying bunny is there */
+	left: max(calc(var(--bf-ml, 320px) - 34px), 240px);
+	bottom: calc(var(--bf-mb, 120px) - 34px);
+	--bf-turn: -20deg;
+	animation-duration: 7s;
+}
+.bf-sparkle {
+	position: absolute;
+	background: var(--bf-sparkle) center / contain no-repeat;
+	animation: bf-twinkle 2s ease-in-out infinite alternate;
+}
+#bf-front .bf-s1 { width: 22px; height: 22px; left: 29%; top: 20px; }
+#bf-front .bf-s2 { width: 28px; height: 28px; right: 21%; top: 17px; animation-duration: 2.6s; }
+
+@keyframes bf-float {
+	from { transform: translateY(-12px) rotate(calc(var(--bf-turn, 0deg) - 4deg)); }
+	to   { transform: translateY(12px) rotate(calc(var(--bf-turn, 0deg) + 4deg)); }
+}
+@keyframes bf-twinkle {
+	from { opacity: 0.9; }
+	to   { opacity: 0.25; }
+}
+
+/* ── Bunnies as frame sheets, like on the lock screen ─────
+   They only move while music plays. */
+.bf-bunny {
+	position: absolute;
+	background-repeat: no-repeat;
+	animation-play-state: paused !important;
+}
+body.bf-playing .bf-bunny {
+	animation-play-state: running !important;
+}
+{{sheets}}
+
+/* The lying bunny sits on the player bar, above the cover */
+#bf-front .bf-rest {
+	width: 220px;
+	left: 14px;
+	bottom: calc(var(--bf-bar, 112px) - 22px);
+}
+body.fad-activated #bf-front,
+body:has(#SpicyLyricsPage.Fullscreen) #bf-front {
+	display: none;
+}
+
+/* Spicy Lyrics paints a dark cover gradient in the right sidebar */
+.Root__right-sidebar canvas.spicy-dynamic-bg {
+	display: none !important;
+}
+.Root__right-sidebar .spicy-dynamic-bg-in-this {
+	background: transparent !important;
+}
+
+/* ═══ Full App Display: the stage of the lock screen ═══════ */
+#bf-fad {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	pointer-events: none;
+	overflow: hidden;
+	background: {{color:base}};
+}
+body.fad-activated #bf-fad {
+	display: block;
+}
+.bf-stage {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 2560px;
+	height: 1440px;
+	transform: translate(-50%, -50%) scale(var(--bf-scale, 1));
+	background: url("{{image:background}}") center / cover no-repeat;
+}
+/* Positions on the 2560x1440 stage of the lock screen, written by build.py */
+{{stage}}
+
+/* The display itself lies above the stage, without its own background */
+body.fad-activated #full-app-display {
+	z-index: 91 !important;
+	background: transparent !important;
+	font-family: var(--bf-font) !important;
+}
+#fad-background {
+	display: none !important;
+}
+/* Card where the login box is (x 943, y 566, 675 wide) */
+#full-app-display #fad-foreground {
+	position: fixed !important;
+	left: 50% !important;
+	width: 675px !important;
+	height: auto !important;
+	box-sizing: border-box;
+	padding: 34px 34px 28px !important;
+	flex-direction: column !important;
+	align-items: stretch !important;
+	gap: 0;
+	text-align: left !important;
+	background: {{color:card}} !important;
+	border: 2px solid var(--bf-line) !important;
+	border-radius: 23px !important;
+	transform: translate(-50%, 0) scale(var(--bf-scale, 1)) !important;
+	transform-origin: 50% 0 !important;
+	top: calc(50% + (566px - 720px) * var(--bf-scale, 1)) !important;
+}
+#full-app-display #fad-art {
+	width: 440px !important;
+	margin: 0 auto;
+	max-width: none !important;
+	min-width: 0 !important;
+}
+#full-app-display #fad-art-image {
+	border-radius: 16px !important;
+	border: 2px solid var(--bf-line);
+	box-sizing: border-box;
+}
+#full-app-display #fad-art-inner {
+	display: none !important;
+}
+#full-app-display #fad-details {
+	padding: 26px 0 0 !important;
+	max-width: none !important;
+	text-align: center !important;
+	color: #fff !important;
+}
+#full-app-display #fad-title {
+	font-size: 38px !important;
+	font-weight: 600 !important;
+	line-height: 1.2 !important;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+#full-app-display #fad-artist,
+#full-app-display #fad-album,
+#full-app-display #fad-release-date {
+	font-size: 22px !important;
+	font-weight: 400 !important;
+	color: var(--bf-soft) !important;
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+#full-app-display #fad-artist svg,
+#full-app-display #fad-album svg,
+#full-app-display #fad-release-date svg {
+	width: 18px;
+	height: 18px;
+	margin-right: 10px !important;
+	opacity: 0.8;
+}
+#full-app-display #fad-status {
+	display: flex !important;
+	flex-direction: column-reverse !important;
+	align-items: stretch !important;
+	gap: 18px !important;
+	margin-top: 24px !important;
+}
+#full-app-display #fad-progress-container {
+	font-size: 15px;
+	color: var(--bf-soft);
+	gap: 14px !important;
+}
+#full-app-display #fad-progress {
+	height: 8px !important;
+	border-radius: 4px !important;
+	background-color: rgba(255, 255, 255, 0.2) !important;
+}
+#full-app-display #fad-progress-inner {
+	border-radius: 4px !important;
+	box-shadow: none !important;
+	background-color: #fff !important;
+}
+#full-app-display #fad-controls {
+	display: flex !important;
+	justify-content: center !important;
+	gap: 18px;
+}
+#full-app-display #fad-controls button {
+	width: 52px;
+	height: 52px;
+	padding: 0 !important;
+	display: grid;
+	place-items: center;
+	border-radius: 50% !important;
+	border: 2px solid var(--bf-line) !important;
+	color: #fff !important;
+}
+#full-app-display #fad-controls button:nth-child(2) {
+	background: #fff !important;
+	border-color: #fff !important;
+	color: var(--bf-dark) !important;
+}
+#full-app-display #fad-controls button svg {
+	width: 20px !important;
+	height: 20px !important;
+}

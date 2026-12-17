@@ -24,11 +24,12 @@ layout="${BUNNIE_LAYOUT:-}"
 
 new=$(mktemp "$Z/.greeter.toml.XXXXXX"); trap 'rm -f "$new"' EXIT
 sed -e "s#@STATE@#$Z#; s#@USER@#$user#; s#@LAYOUT@#$layout#" build/greeter.toml > "$new"
+fill=$(sed -n 's/^fill_color *= *"\(#[0-9a-f]*\)".*/\1/p' build/greeter.toml | head -1)
 # Noctalia's sync can store one wallpaper per monitor, and those win. So every
 # monitor it knows needs its own entry.
 for f in "$Z/sync.toml" "$Z/greeter.toml"; do [ -f "$f" ] && cat "$f"; done 2>/dev/null \
     | sed -n 's/^\[appearance\.wallpapers\.\(.*\)\] *$/\1/p' | sort -u | while read -r m; do
-        printf '\n[appearance.wallpapers.%s]\npath = "%s/bunnie-login.jpg"\nfill_mode = "crop"\nfill_color = "#2448cf"\n' "$m" "$Z"
+        printf '\n[appearance.wallpapers.%s]\npath = "%s/bunnie-login.jpg"\nfill_mode = "crop"\nfill_color = "%s"\n' "$m" "$Z" "${fill:-#2448cf}"
     done >> "$new"
 ! grep -q '@[A-Z]*@' "$new" || fail "placeholders left in greeter.toml"
 

@@ -2,6 +2,7 @@
 /grub/build/
 /login/build/
 /lock/build/
+/spotify/build/
 /common/bunny-sheet.png
 /common/fonts/.fonts.conf
 __pycache__/

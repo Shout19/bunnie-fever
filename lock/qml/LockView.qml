@@ -13,12 +13,13 @@ Item {
     signal seek(real fraction)
     signal power(string command)      // suspend, reboot, poweroff
 
-    // ── Change this ────────────────────────────────────────────
-    readonly property color boxColor: "#1f3fc4"
-    readonly property color innerColor: "#1c39b5"
+    // ── Change this (colors are in Scheme.qml) ─────────────────
+    readonly property Scheme scheme: Scheme {}
+    readonly property color boxColor: scheme.box
+    readonly property color innerColor: scheme.inner
     readonly property color line: "#66ffffff"
-    readonly property color soft: "#d5e0ff"
-    readonly property color errorColor: "#ffb3cf"
+    readonly property color soft: scheme.soft
+    readonly property color errorColor: scheme.error
     readonly property string greeting: "어서 와, 버니"           // "Welcome, bunny"
     readonly property string fontName: "Lexend"
     readonly property bool showMusic: true                    // false hides title and cover of your song
@@ -34,7 +35,7 @@ Item {
     }
     function grabFocus() { input.forceActiveFocus() }
 
-    Rectangle { anchors.fill: parent; color: "#2448cf" }
+    Rectangle { anchors.fill: parent; color: root.scheme.base }
 
     Item {
         id: stage
@@ -174,9 +175,9 @@ Item {
             }
             Rectangle {                                       // arrow
                 x: 609; y: 177; width: 46; height: 46; radius: 12
-                color: arrow.pressed ? "#d5e0ff" : "white"
+                color: arrow.pressed ? root.soft : "white"
                 Icon {
-                    id: goIcon; anchors.centerIn: parent; code: root.info.checking ? 0xF226 : 0xEA1F; color: "#1d3cbd"; font.pixelSize: 20
+                    id: goIcon; anchors.centerIn: parent; code: root.info.checking ? 0xF226 : 0xEA1F; color: root.scheme.dark; font.pixelSize: 20
                     RotationAnimation on rotation { running: root.info.checking; loops: Animation.Infinite; from: 0; to: 360; duration: 900; onRunningChanged: if (!running) goIcon.rotation = 0 }
                 }
                 MouseArea { id: arrow; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: input.accepted() }

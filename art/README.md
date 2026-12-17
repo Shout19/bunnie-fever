@@ -80,4 +80,31 @@ With a drawing of your own, save it as `cover.png` or use `cutout.py` and `puppe
 album = [1816, 1133, 196, -17]      # center x, center y, size, degrees
 ```
 
+## Other colors
+
+Login screen, lock screen and Spotify can be red or black too, see [Colors](../README.md#colors). Your figures do not change with them. To paint them in the new color:
+
+```bash
+./tools/recolor.py red                 # all figures
+./tools/recolor.py black stand rest    # only these
+```
+
+The tool writes copies to `art/red/` or `art/black/`, your originals stay as they are. When you build with `--scheme red`, every figure in `art/red/` wins over the one in `art/`. Figures that are only in `art/` are used as they are.
+
+| Scheme | Fill | Accent | Lines | Like the bunny of |
+| --- | --- | --- | --- | --- |
+| `blue` | `#ffffff` | `#a9c2ff` | `#1531a6` | "New Jeans" |
+| `red` | `#ffffff` | `#ffa9b6` | `#9c1428` | "Ditto", white with red lines |
+| `black` | `#29292d` | `#8d8d94` | `#f2f2f4` | "OMG", dark with white lines |
+
+How it works: the figures from `cutout.py` and `cutout_clip.py` have three colors, fill, accent (like the phone) and lines. Every pixel is a mix of them, also at the soft edges. The tool finds that mix for each pixel and mixes the same amounts from the new colors, so the edges stay smooth. Pixels that are no such mix, like the colorful letters next to the lying bunny, keep their brightness and get a new hue: warm pinks for red, grays for black.
+
+Your figures are in other colors than the blue of this repository? Tell the tool which ones:
+
+```bash
+./tools/recolor.py red --from "#ffffff,#a9c2ff,#1531a6"     # fill, accent, lines
+```
+
+In an SVG like `stand.svg` the tool only swaps the three colors. It does both, the SVG and the animated frames in `stand/`.
+
 Please keep the results for yourself and do not upload them.

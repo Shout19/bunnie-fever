@@ -5,6 +5,7 @@ import QtQuick
 Item {
     id: bunny
     property QtObject info
+    readonly property Scheme scheme: Scheme {}
     property alias columns: book.columns
     property alias frames: book.frames
     property alias fps: book.fps
@@ -27,6 +28,6 @@ Item {
         width: bunny.albumSize; height: width; radius: 14
         rotation: bunny.albumTurn - bunny.wave * 2
         source: bunny.info && bunny.info.hasMusic ? bunny.info.cover : ""
-        borderColor: "#1531a6"; borderWidth: 6; fallback: 0xEAFC
+        borderColor: bunny.scheme.figureLine; borderWidth: 6; fallback: 0xEAFC
     }
 }
