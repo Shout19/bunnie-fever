@@ -22,7 +22,7 @@ height = 626
 fps = 18
 album = [1816, 1133, 196, -17]      # the album cover: center x, center y, size, degrees
 
-# ── Boot menu: x and y are the middle of the image ──
+# ── Second boot menu (homepage.py): x and y are the middle of the image ──
 [cast-1]
 x = 1585
 y = 290

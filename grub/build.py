@@ -1,313 +1,457 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pillow"]
+# dependencies = ["pillow", "numpy"]
 # ///
 """Builds the GRUB theme into grub/build/. Changes nothing on your system.
 
-    ./build.py [--size 2560x1440]
+    ./build.py [--size 2560x1440] [--scheme blue] [--album] [--greeting TEXT]
 
-The theme looks like a "mini homepage" from the early 2000s: window with ring
-binding, gel buttons, chrome stars and a bunny that runs along the countdown.
+--size    resolution of your monitor
+--scheme  blue ("Get Up"), red ("Ditto") or black ("Supernatural")
+--album   adds the third bunny that holds an album cover
+Same scene as the login and lock screen. The countdown is a music player, a
+bunny head runs along its bar. ./homepage.py builds the other boot menu.
 """
-import argparse, math, pathlib, shutil, subprocess, sys
+import argparse, math, pathlib, re, shutil, subprocess, sys
+from xml.sax.saxutils import escape
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "common"))
-import bunny, fever
-from fever import embed, gradient, pixels
-from PIL import Image, ImageChops
-import random
+import fever
+from fever import embed
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--size", default="2560x1440", help="resolution of your monitor")
-SW_, SH_ = map(int, ap.parse_args().size.lower().split("x"))
+ap.add_argument("--scheme", default="blue", help="blue, red or black")
+ap.add_argument("--album", action="store_true", help="add the bunny with the album cover")
+ap.add_argument("--greeting", default="일어나, 버니", help='default is Korean for "Get up, bunny"')
+a = ap.parse_args()
+SW_, SH_ = map(int, a.size.lower().split("x"))
+C = fever.use(a.scheme)
+FILL, ACCENT, LINE = C["figure"]
 MKFONT = next((p for p in ("grub-mkfont", "grub2-mkfont") if shutil.which(p)), None)
-fever.need("rsvg-convert", MKFONT or "grub-mkfont")
+fever.need("rsvg-convert", "fc-list", MKFONT or "grub-mkfont")
 
 # ── Everything below is drawn for 2560x1440, then scaled and centered ────────
 W, H = 2560, 1440
 S = min(SW_ / W, SH_ / H)
 OX, OY = (SW_ - W * S) / 2, (SH_ - H * S) / 2
-sc = lambda v: round(v * S)
+sc = lambda v: max(1, round(v * S))
+px = lambda v: round(OX + v * S)
+py = lambda v: round(OY + v * S)
 
 OUT = HERE / "build"
 shutil.rmtree(OUT, ignore_errors=True)
 (OUT / "icons").mkdir(parents=True)
-BLUE, BLUE_L, INK, PINK = "#3f7fb5", "#8bb9da", "#1d2440", "#ff4f9a"
 
 
-def T(x, y, t, size, fill=INK, anchor="start", bold=False, font="Galmuri11", extra=""):
-    return (f'<text x="{x}" y="{y}" font-family="{font}" font-size="{size}" font-weight="{"bold" if bold else "normal"}" '
-            f'fill="{fill}" text-anchor="{anchor}" {extra}>{t}</text>')
-
-
-def R(x, y, w, h, r, fill, stroke="none", sw=0, extra=""):
-    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" {extra}/>'
-
-
-def heart(cx, cy, s):
-    return (f"M{cx},{cy+s*.98} C{cx-s*.45},{cy+s*.62} {cx-s*1.08},{cy+s*.2} {cx-s*1.05},{cy-s*.38} C{cx-s*1.02},{cy-s*.95} {cx-s*.28},{cy-s*1.08} {cx},{cy-s*.5} "
-            f"C{cx+s*.28},{cy-s*1.08} {cx+s*1.02},{cy-s*.95} {cx+s*1.05},{cy-s*.38} C{cx+s*1.08},{cy+s*.2} {cx+s*.45},{cy+s*.62} {cx},{cy+s*.98} Z")
+def lexend(style):
+    """The font file of one weight, for example Lexend-Medium.ttf."""
+    files = subprocess.run(["fc-list", ":family=Lexend", "file"], capture_output=True, text=True).stdout.split("\n")
+    files = [f.strip().rstrip(":") for f in files]
+    for f in files:
+        if re.fullmatch(rf"Lexend-{style}\.(ttf|otf)", pathlib.Path(f).name):
+            return f
+    sys.exit(f"Lexend-{style}.ttf is missing, please install the Lexend fonts (see README)")
 
 
 # ── Measures ─────────────────────────────────────────────────────────────────
-FX, FY, FW, FH = 76, 366, 1200, 886                      # window
-SX, SY, SW, SH = FX + 34, FY + 70, 272, FH - 104         # left page
-MXs, MWs = SX + SW + 26, FW - 34 - 272 - 26 - 34         # right page
-ITEM, GAP, TOP, BOTTOM, LEFT, RIGHT = 94, 40, 40, 14, 158, 74
-MX, MY, MW = MXs + 16, SY + 62, MWs - 32
-MH = TOP + 4 * ITEM + 3 * GAP + BOTTOM + 4
-PY = SY + SH - 142                                       # music player
-BX, BW, BH, BY = MXs + 36, MWs - 72 - 96, 69, PY + 46    # progress bar, the bunny runs on it
-CX = 1930                                                # middle of the hearts
-
-# ── Layer 1: airbrush sky with film grain, fills the whole monitor ───────────
-sky = ('<defs><filter id="w" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="95"/></filter>'
-       + gradient("h", (0, "#8fd0f2"), (.45, "#e9f4fb"), (1, "#7fc6f0"), x2=.3) + '</defs>'
-       f'<rect width="{W}" height="{H}" fill="url(#h)"/><g filter="url(#w)">')
-for x, y, rx, ry, f, d in ((300,180,520,120,"#ffffff",-12),(120,620,420,130,"#ffb3d6",-18),(900,60,460,90,"#ffc4e0",-8),(1330,420,330,360,"#ffffff",0),(1350,900,420,120,"#ffb0d4",-20),
-                           (1930,600,640,520,"#ffffff",0),(2480,260,300,120,"#ffb3d6",-25),(2500,760,260,200,"#8ecdf5",0),(2420,1180,420,130,"#ffb8da",-15),(700,1340,760,110,"#ffffff",-4),(200,1250,380,120,"#7cc2ef",10),(1700,1320,420,110,"#9ad3f6",-8)):
-    sky += f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{f}" transform="rotate({d} {x} {y})"/>'
-cover = max(SW_ / W, SH_ / H)
-sky = fever.svg(math.ceil(W * cover), math.ceil(H * cover), sky + "</g>", f"0 0 {W} {H}").convert("RGB")
-l, t = (sky.width - SW_) // 2, (sky.height - SH_) // 2
-sky = sky.crop((l, t, l + SW_, t + SH_))
-rnd = random.Random(7)
-noise = Image.merge("RGB", [Image.frombytes("L", (SW_, SH_), rnd.randbytes(SW_ * SH_)) for _ in range(3)]).point(lambda v: 118 + v * 20 // 255)
-sky = ImageChops.add(sky, noise, offset=-128)
-
-# ── Layer 2: everything else ─────────────────────────────────────────────────
-o = "<defs>" + gradient("chrome", (0, "#ffffff"), (.45, "#d8eeff"), (.52, "#7cc5fa"), (1, "#2f8fe6")) \
-  + gradient("chromep", (0, "#ffffff"), (.45, "#ffe0ef"), (.52, "#ff9ac8"), (1, "#ff5fa8")) \
-  + gradient("hp", (0, "#ffffff"), (.45, "#ffc4e0"), (1, "#ff5fa8"), x2=1, y2=0) + gradient("hg", (0, "#ffffff"), (.45, "#fff2b8"), (1, "#ffe163"), x2=1, y2=0) + gradient("hb", (0, "#ffffff"), (.4, "#b9ecf7"), (1, "#12a9dc"), x2=1, y2=0) \
-  + gradient("tab", (0, "#7fd0e6"), (.5, "#3fa9cf"), (.51, "#2c95bf"), (1, "#54bcdc")) + gradient("key", (0, "#ffffff"), (1, "#c9d3e2")) + '''
-<radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<pattern id="check" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#9cc7e4"/><rect width="14" height="14" fill="#a9d1ea"/><rect x="14" y="14" width="14" height="14" fill="#a9d1ea"/></pattern>
-<pattern id="pcheck" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#ffd3e6"/><rect width="16" height="16" fill="#ffb6d6"/><rect x="16" y="16" width="16" height="16" fill="#ffb6d6"/></pattern>
-<filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d"/><feGaussianBlur in="d" stdDeviation="13" result="u"/><feComponentTransfer in="u" result="u2"><feFuncA type="linear" slope="1.7"/></feComponentTransfer>
-<feFlood flood-color="#fff"/><feComposite in2="u2" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="logo" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="6" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="w"/><feGaussianBlur in="d" stdDeviation="12" result="u"/><feOffset in="u" dy="8" result="v"/><feFlood flood-color="#3f8fd0" flood-opacity=".75"/><feComposite in2="v" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="shadow" x="-10%" y="-10%" width="125%" height="125%"><feGaussianBlur in="SourceAlpha" stdDeviation="14" result="u"/><feOffset in="u" dx="8" dy="16" result="v"/><feFlood flood-color="#2b5d8c" flood-opacity=".42"/><feComposite in2="v" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>'''
-for s, g in ((640, "hp"), (480, "hg"), (325, "hb")):
-    o += f'<path d="{heart(CX, 590, s)}" fill="url(#{g})" stroke="#1b1b22" stroke-width="3.5" opacity=".93"/>'
-
-# Chrome stars, glass hearts, pearls. They move over when you bring your own figures.
-CAST = ["cast-1", "cast-2", "cast-3", "cast-4", "cast-5"]
-own_cast = any(map(fever.has, CAST))
-deco = [("star1",1335,215,330,0),("star2",2470,650,400,10),("star3",1375,1150,430,-8),("star2",40,235,330,-20),("star1",2505,1275,330,30),("heart1",1385,610,190,0),("heart2",2490,205,260,0),("heart2",2440,1010,170,10),("heart1",1160,70,170,-12),
-        ("pearl",1250,120,60,0),("pearl",1660,1120,66,0),("pearl",2215,95,54,0),("pearl",2255,1130,48,0),("pearl",30,460,66,0),("pearl",1700,75,42,0)]
-if not own_cast:
-    deco += [("star1",2290,330,400,16),("heart1",1545,800,250,-14),("heart2",2300,850,270,12),("pearl",1760,150,70,0),("pearl",2110,190,52,0),("pearl",1470,560,56,0),("pearl",2370,590,60,0)]
-for n, x, y, g, d in deco:
-    o += embed(fever.STARS / f"{n}.png", x, y, w=g, rotate=d)
-
-# Big Korean lettering: 토끼 means bunny
-word, spacing = "토끼", 10
-for sw, c in ((40, "#fff"), (24, INK)):
-    o += T(CX, 1362, word, 270, c, "middle", font="Black Han Sans", extra=f'stroke="{c}" stroke-width="{sw}" stroke-linejoin="round" letter-spacing="{spacing}"')
-o += T(CX, 1362, word, 270, "url(#chrome)", "middle", font="Black Han Sans", extra=f'stroke="#fff" stroke-width="5" letter-spacing="{spacing}"')
-
-# Figures: yours from art/, otherwise the pixel bunny
-SPOTS = {"cast-1": (1585, 290, 500), "cast-2": (2275, 290, 480), "cast-3": (CX + 4, 545, 530), "cast-4": (1582, 868, 490), "cast-5": (2290, 855, 490)}
-for slot, (x, y, h) in SPOTS.items():
-    im = fever.still(slot)
-    if im:
-        p = fever.settings(slot, x=x, y=y, height=h)
-        o += f'<g filter="url(#halo)">{embed(im, p["x"], p["y"], h=p["height"])}</g>'
-mascot = fever.still("mascot")
-portrait = mascot or pixels(bunny.crop(bunny.stand(.8, bunny.PINK)), 8)
-if mascot:
-    p = fever.settings("mascot", x=CX + 6, y=990, height=350)
-    o += f'<g filter="url(#halo)">{embed(mascot, p["x"], p["y"], h=p["height"])}</g>'
-elif not own_cast:
-    im = pixels(bunny.crop(bunny.stand(.05, bunny.PINK)), 10)
-    o += f'<g filter="url(#halo)">{embed(im, CX + 14, 690, h=im.height)}</g>'
-
-# Speech bubble
-bx, by = 2150, 1122
-o += f'<path d="M{bx+26},{by} H{bx+372} V{by+104} H{bx+26} V{by+62} L{bx-18},{by+42} L{bx+26},{by+34} Z" fill="#fff" stroke="{INK}" stroke-width="5" stroke-linejoin="miter"/>'
-o += T(bx+48, by+44, "지금 부팅 중이야!", 30, PINK, bold=True) + T(bx+48, by+84, "조금만 기다려 줘 ♥", 28)
-for x, y, r, q in ((1300,70,40,1),(1905,150,52,1),(2400,430,38,1),(1325,880,48,1),(1690,640,34,.9),(2530,900,44,1),(20,900,44,1),(660,40,34,.9),(1225,300,40,1),(1400,1345,36,1),(2250,1340,40,1),(60,1300,40,1)):
-    o += fever.sparkle(x, y, r, q, "glow")
-
-# Logo
-logo = fever.still("logo")
-if logo:
-    p = fever.settings("logo", x=FX + FW / 2 - 30, y=190, height=318)
-    o += f'<g filter="url(#logo)">{embed(logo, p["x"], p["y"], h=p["height"])}</g>'
-else:
-    lx = FX + FW / 2 - 20
-    line = lambda y, t, size, fill: "".join(T(lx, y, t, size, c, "middle", font="Black Han Sans", extra=f'stroke="{k}" stroke-width="{w}" stroke-linejoin="round" letter-spacing="8"')
-                                            for c, k, w in ((INK, INK, 16), (f"url(#{fill})", "#fff", 4)))
-    o += f'<g filter="url(#logo)">{line(172, "BUNNIE", 170, "chromep")}{line(318, "FEVER", 170, "chrome")}</g>'
-
-# Tabs on the right, then the window
-for i, (t, on) in enumerate((("홈", 1), ("사진첩", 0), ("다이어리", 0), ("방명록", 0))):
-    y = SY + 26 + i * 74
-    o += R(FX+FW-30, y, 138, 62, 12, "#ffffff" if on else "url(#tab)", BLUE, 4) + T(FX+FW+54, y+40, t, 24, BLUE if on else "#fff", "middle", True)
-o += f'<g filter="url(#shadow)">{R(FX, FY, FW, FH, 26, "url(#check)", BLUE, 5)}</g>'
-o += R(FX+13, FY+13, FW-26, FH-26, 18, "none", "#fff", 3, 'stroke-dasharray="12 9"')
-o += R(SX, SY, SW, SH, 16, "#fff", BLUE_L, 4) + R(MXs, SY, MWs, SH, 16, "#fff", BLUE_L, 4)
-o += T(SX+8, SY-20, "TODAY", 22, "#fff", bold=True) + T(SX+92, SY-20, "77", 22, "#ffe163", bold=True) + T(SX+SW-4, SY-20, "TOTAL 2000", 22, "#fff", "end")
-o += T(MXs+12, SY-19, "토끼의 부팅홈피 ♥", 32, "#fff", bold=True, extra=f'stroke="{BLUE}" stroke-width="7" paint-order="stroke" stroke-linejoin="round"')
-o += T(MXs+MWs-10, SY-20, "http://bunnie-fever.boot", 21, "#fff", "end")
-for y in (SY+70, SY+118, SY+SH-160, SY+SH-112):          # ring binding
-    o += R(SX+SW-17, y, 60, 17, 8, "url(#key)", "#6f8daa", 3)
-# left page
-x0 = SX + 18
-o += T(x0, SY+38, "TODAY IS…", 22, BLUE, bold=True) + T(SX+SW-18, SY+38, "♥ 설렘", 22, PINK, "end", True)
-o += R(x0, SY+54, SW-36, 236, 4, "url(#pcheck)", BLUE_L, 4)
-o += embed(portrait, SX+SW/2 + (0 if mascot else 8), SY+174, h=214)
-o += T(x0, SY+334, "안녕, 버니!", 28, INK, bold=True)
-o += T(x0, SY+372, "오늘도 부팅", 22, "#55617f") + T(x0, SY+402, "파이팅~! ㅋㅋ", 22, "#55617f")
-dots = lambda x, y, w: f'<path d="M{x},{y} h{w}" stroke="{BLUE_L}" stroke-width="3" stroke-dasharray="3 7"/>'
-o += dots(x0, SY+428, SW-36)
-o += T(x0, SY+468, "LIFE", 22, BLUE, bold=True)
-for i in range(3):
-    o += embed(pixels(bunny.HEART, 5), SX+120+i*54, SY+460, w=45)
-o += T(x0, SY+522, "당근", 22, BLUE, bold=True) + embed(pixels(bunny.CARROT, 4), SX+118, SY+512, h=48) + T(SX+152, SY+522, "x 99", 22, INK, bold=True)
-o += T(x0, SY+576, "쿠키", 22, BLUE, bold=True) + embed(pixels(bunny.COOKIE, 4), SX+116, SY+568, h=44) + T(SX+152, SY+576, "x 2", 22, INK, bold=True)
-o += dots(x0, SY+606, SW-36)
-o += T(x0, SY+644, "일촌", 22, BLUE, bold=True) + T(x0+56, SY+644, "별이 달이", 21) + T(x0+56, SY+674, "구름 하늘", 21) + T(x0+56, SY+704, "콩이", 21)
-o += R(x0, SY+SH-58, SW-36, 40, 4, "#eef6fc", BLUE_L, 3) + T(x0+12, SY+SH-30, "토끼 파도타기", 20) + f'<path d="M{SX+SW-46},{SY+SH-44} h18 l-9,12 z" fill="{BLUE}"/>'
-# right page
-o += T(MXs+22, SY+44, "어떤 걸로 시작할까?", 30, PINK, bold=True) + T(MXs+MWs-22, SY+42, "부팅 메뉴", 22, BLUE, "end", True) + dots(MXs+20, SY+62, MWs-40)
-o += R(MXs+16, PY, MWs-32, 126, 10, "#eef6fc", BLUE_L, 3)
-o += T(MXs+36, PY+40, "♬ BGM", 24, PINK, bold=True) + T(MXs+140, PY+40, "토끼 - Carrot Groove", 24)
-o += R(BX+3, BY+38, BW-6, 28, 5, "#fff", "#6f8daa", 4)
-kx = MXs + MWs - 104
-o += R(kx, PY+78, 34, 34, 5, "url(#key)", "#6f8daa", 3) + R(kx+42, PY+78, 34, 34, 5, "url(#key)", "#6f8daa", 3)
-o += f'<path d="M{kx+12},{PY+86} v18 l14,-9 z M{kx+52},{PY+87} h5 v16 h-5 z M{kx+61},{PY+87} h5 v16 h-5 z" fill="{INK}"/>'
-# keys
-x = FX + 14
-for key, what, kw in (("Enter", "boot", 104), ("E", "edit", 50), ("C", "console", 50)):
-    o += R(x, FY+FH+34, kw, 50, 7, "#8fa0b8", "#4a5a75", 4) + R(x+3, FY+FH+33, kw-6, 42, 6, "url(#key)") + T(x+kw/2, FY+FH+64, key, 26, INK, "middle", True)
-    o += T(x+kw+14, FY+FH+66, what, 27, INK, bold=True, extra='stroke="#fff" stroke-width="7" paint-order="stroke" stroke-linejoin="round"')
-    x += kw + 52 + len(what) * 18
-# ticker, sticks to the lower edge and is as wide as the monitor
-low = (SH_ - OY) / S - 44
-ticker = "★ 어서 오세요 ★ 토끼 ♥ 버니 ★ BUNNIE FEVER ★ 토끼가 시스템을 깨우는 중 "
-o += f'<rect x="{-OX/S:.1f}" y="{low}" width="{SW_/S:.1f}" height="46" fill="{INK}"/><rect x="{-OX/S:.1f}" y="{low}" width="{SW_/S:.1f}" height="4" fill="{PINK}"/>'
-o += T(18 - OX/S, low + 32, ticker * 6, 24, "#9be7ff", bold=True)
-front = fever.svg(SW_, SH_, o, f"{-OX/S:.3f} {-OY/S:.3f} {SW_/S:.3f} {SH_/S:.3f}")
-sky.paste(front, (0, 0), front)
-sky.save(OUT / "background.jpg", quality=90, subsampling=0, progressive=False)      # GRUB cannot read progressive JPEGs
-
-# ── Gel buttons in nine parts ────────────────────────────────────────────────
-def scaled(w, h, body, x, y):
-    return fever.svg(max(1, sc(w)), max(1, sc(h)), body, f"{x} {y} {w} {h}")
+KX, KY, KW, KH = 943, 566, 675, 308                    # menu panel, like the login box
+PX, PY, PW, PH = 943, 1070, 675, 170                   # music player
+ROW, ROUND, GAP = 60, 14, 10                           # menu row: height, corner, space between
+LEFT, RIGHT = 16, 60                                   # width of the outer tiles
+MX, MY, MW = KX + 19, KY + 19, KW - 2 * 19
+BX, BW, BY, HEAD = PX + 172, PW - 20 - 172, PY + 108, 40   # countdown bar, bunny head
+TX, TY, TW, TH, TR = 240, 150, W - 480, H - 300, 28    # console (C) and editor (E)
+FINDER = (820, 22, 1740, 250)                          # camcorder viewfinder of "Ditto"
+STARS = list(fever.STAR_PLACES)
+if a.scheme == "blue":
+    STARS[2] = ("star2", 175, 395, 190, 14)            # makes room for the trails
+if a.album:
+    STARS[1] = ("star2", 2415, 1115, 210, -20)
+SPARKLES = [(930, 330, 26), (2400, 830, 34), (1130, 1330, 20), (300, 560, 18)]
+KEYS = [("updown", "select"), ("enter", "boot"), ("E", "edit"), ("C", "console"), ("Esc", "back")]
 
 
-if mascot:
-    head = fever.still("mascot-head") or mascot.crop((0, 0, mascot.width, round(mascot.height * .62)))
-else:
-    head = pixels(bunny.crop(bunny.crop(bunny.stand(.8, bunny.PINK, wand=False)).crop((0, 0, 99, 49))), 8)
+# ── Drawing helpers ──────────────────────────────────────────────────────────
+def T(x, middle, t, size, fill="#fff", weight=400, anchor="start", opacity=1, spacing=0, font="Lexend"):
+    return (f'<text x="{x}" y="{middle + .375 * size:.2f}" font-family="{font}" font-weight="{weight}" font-size="{size}" '
+            f'letter-spacing="{spacing}" fill="{fill}" fill-opacity="{opacity}" text-anchor="{anchor}">{escape(t)}</text>')
 
 
-def button(name, on):
-    w, y, h = LEFT + 8 + RIGHT, TOP - 4, ITEM + 8
-    g = gradient("v", (0, "#ffb3d6"), (.48, "#ff6db0"), (.5, "#ff3d91"), (1, "#ff86c0")) if on else gradient("v", (0, "#ffffff"), (.48, "#eaf5fd"), (.5, "#d3e9f8"), (1, "#f1f9ff"))
-    s = f"<defs>{g}</defs>" + R(4, y+6, w-8, h, 22, "#b3286a" if on else "#8fb4cf") + R(4, y, w-8, h, 22, "url(#v)", "#c22a73" if on else BLUE_L, 4)
-    s += R(11, y+6, w-22, h*.38, 14, "#fff", extra=f'opacity="{.42 if on else .75}"')
-    if on:
-        s += embed(head, 82, TOP + ITEM - 54, **({"w": 148} if head.width / head.height > 1.2 else {"h": 124}))
-        m, c = TOP + ITEM / 2, w - 42
-        s += f'<path d="M{c-11},{m-17} L{c+16},{m} L{c-11},{m+17} Z" fill="#fff" stroke="#b3286a" stroke-width="4" stroke-linejoin="round"/>'
+def panel(x, y, w, h, r, fill, sw=2):
+    """Rectangle with a soft white border on the inside."""
+    return (f'<rect x="{x + sw / 2}" y="{y + sw / 2}" width="{w - sw}" height="{h - sw}" rx="{r - sw / 2}" '
+            f'fill="{fill}" stroke="#fff" stroke-opacity=".4" stroke-width="{sw}"/>')
+
+
+def rgb(h):
+    return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
+
+
+def stack(layers):
+    """Layers (color, alpha 0..1) from bottom to top, as one image."""
+    h, w = layers[0][1].shape
+    color, alpha = np.zeros((h, w, 3)), np.zeros((h, w))
+    for c, al in layers:
+        color = c * al[..., None] + color * (1 - al[..., None])
+        alpha = al + alpha * (1 - al)
+    color = color / np.maximum(alpha, 1e-6)[..., None]
+    return Image.fromarray(np.dstack([np.clip(color, 0, 255), alpha * 255]).round().astype(np.uint8), "RGBA")
+
+
+def sticker(mask, colors, glow=.45, dots=None):
+    """A shape as sticker: glow, edge in the line color, white border, then the filling.
+    colors: vertical gradient. dots: mask of halftone dots instead of the gradient."""
+    arr = lambda im: np.asarray(im, float) / 255
+    thick = mask.filter(ImageFilter.MaxFilter(9 if dots else 11)).filter(ImageFilter.GaussianBlur(.6))
+    A, D = arr(mask), arr(thick)
+    h, w = A.shape
+    plain = lambda c: np.broadcast_to(rgb(c), (h, w, 3))
+    layers = [(plain("#ffffff"), arr(thick.filter(ImageFilter.GaussianBlur(14))) * glow),
+              (plain(LINE), np.roll(np.roll(D, 7, 0), 5, 1) * ((1 - D) if dots else 1))]
+    if dots:
+        layers += [(plain(LINE), A * .35), (plain("#ffffff"), np.clip(D - A, 0, 1)), (plain("#ffffff"), arr(dots))]
     else:
-        s += embed(pixels(bunny.HEART, 5), 79, TOP + ITEM / 2 + 1, w=45, extra='opacity=".85"')
-    for yn, yy, hh in (("n", 0, TOP), ("", TOP, ITEM), ("s", TOP + ITEM, BOTTOM)):
-        for xn, xx, ww in (("w", 0, LEFT), ("", LEFT, 8), ("e", LEFT + 8, RIGHT)):
-            scaled(ww, hh, s, xx, yy).save(OUT / f"{name}_{(yn + xn) or 'c'}.png")
+        y = np.linspace(0, 1, h)
+        g = np.stack([np.interp(y, [t for t, _ in colors], [rgb(c)[k] for _, c in colors]) for k in range(3)], -1)
+        layers += [(plain("#ffffff"), D), (np.broadcast_to(g[:, None], (h, w, 3)), A)]
+    return stack(layers)
 
 
-button("item", False)
-button("select", True)
-
-# ── Countdown: the bunny runs along with it ──────────────────────────────────
-runner = fever.still("runner") or pixels(bunny.hop(), 3)
-for name, on in (("bar", 0), ("run", 1)):
-    end = 72                       # same width for both, otherwise the bunny gets cut off at the end
-    for n, w in (("w", 8), ("c", 8), ("e", end)):
-        s = f'<rect width="{w}" height="{BH}" fill="none"/>'
-        if on:
-            s = f"<defs>{gradient('s', (0, '#ffa6cf'), (.5, '#ff6db0'), (.51, '#ff3d91'), (1, '#ff7fbb'))}</defs>"
-            s += f'<rect x="{7 if n == "w" else 0}" y="42" width="{36 if n == "e" else w}" height="20" fill="url(#s)"/>'
-            if n == "e":
-                s += embed(runner, 36, 31.5, h=63)
-        scaled(w, BH, s, 0, 0).save(OUT / f"{name}_{n}.png")
-
-# ── Icons ────────────────────────────────────────────────────────────────────
-def icon(names, top, bottom, motif):
-    body = (f"<defs>{gradient('i', (0, top), (1, bottom))}</defs>" + R(3, 3, 58, 58, 14, "url(#i)", "#fff", 3) + R(3, 3, 58, 58, 14, "none", "#0003", 1) + motif
-            + '<path d="M8,30 V17 Q8,8 17,8 H47 Q56,8 56,17 V24 Q32,24 8,30 Z" fill="#fff" opacity=".38"/>')
-    for n in names:
-        scaled(64, 64, body, 0, 0).save(OUT / f"icons/{n}.png")
+CHROME = {"blue": [(0, "#ffffff"), (.42, "#dfe9ff"), (.5, "#9fb8ff"), (.53, "#c9b8ff"), (.75, "#ffd3f1"), (1, "#ffffff")],
+          "black": [(0, "#4a4a52"), (.45, "#26262b"), (1, "#0e0e10")]}
+CHROME = CHROME.get(a.scheme, CHROME["blue"])
 
 
-burst = " ".join(f"{32+(19 if i%2==0 else 8.5)*math.sin(i*math.pi/5):.1f},{34-(19 if i%2==0 else 8.5)*math.cos(i*math.pi/5):.1f}" for i in range(10))
-teeth = "".join(f'<rect x="27" y="10" width="10" height="13" rx="2" transform="rotate({a} 32 32)"/>' for a in range(0, 360, 45))
-icon(("arch",), "#62c4ff", "#1173c9", '<path d="M32,9 C29,17 24,29 12,51 C18,47 23,45 27,44 C26,36 29,32 32,32 C35,32 38,36 37,44 C41,45 46,47 52,51 C40,29 35,17 32,9 Z" fill="#fff"/>')
-icon(("windows",), "#8be06e", "#2f9a3c", '<g fill="#fff" transform="skewY(-5) translate(0 3)"><rect x="14" y="16" width="16" height="14" rx="1.5"/><rect x="33" y="16" width="17" height="14" rx="1.5"/><rect x="14" y="33" width="16" height="14" rx="1.5"/><rect x="33" y="33" width="17" height="14" rx="1.5"/></g>')
-icon(("gnu-linux", "os"), "#ff9ad0", "#e0408f", '<path d="M17,23 L29,33 L17,43" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M33,44 h15" stroke="#fff" stroke-width="6" stroke-linecap="round"/>')
-icon(("advanced",), "#d9a8ff", "#8347d6", f'<polygon points="{burst}" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>')
-icon(("uefi",), "#ffd76a", "#f08a1c", f'<g fill="#fff">{teeth}<circle cx="32" cy="32" r="15"/></g><circle cx="32" cy="32" r="6.5" fill="#f5a02e"/>')
+def lettering(t, size, pad=30, scale=1):
+    """Text as mask with an empty border."""
+    f = ImageFont.truetype(lexend("ExtraBold"), size * scale)
+    x0, y0, x1, y1 = f.getbbox(t)
+    p = pad * scale
+    m = Image.new("L", (math.ceil((x1 - x0 + 2 * p) / scale) * scale, math.ceil((y1 - y0 + 2 * p) / scale) * scale))
+    ImageDraw.Draw(m).text((p - x0, p - y0), t, font=f, fill=255)
+    return m
 
-# ── Fonts: the pixel font is only sharp in multiples of 12 ───────────────────
-size = lambda v: max(24, 12 * round(v * S / 12))
-BIG, SMALL = size(36), size(24)
-for file, px, name in (("Galmuri11-Bold", BIG, "big"), ("Galmuri11", SMALL, "small")):
-    subprocess.run([MKFONT, "-s", str(px), "-r", "0x20-0x7e,0xa0-0x17f,0x2013-0x2026", "-n", "Galmuri11", "-o", str(OUT / f"{name}.pf2"),
-                    str(fever.ROOT / f"common/fonts/{file}.ttf")], check=True)
 
-px = lambda v: round(OX + v * S)
-py = lambda v: round(OY + v * S)
-(OUT / "theme.txt").write_text(f'''# bunnie-fever for GRUB at {SW_}x{SH_}, written by build.py
+def place(im, cx, cy):
+    """Image in its own size on whole pixels, so it stays sharp."""
+    x, y = round(cx - im.width / 2), round(cy - im.height / 2)
+    return embed(im, x + im.width / 2, y + im.height / 2, w=im.width)
+
+
+# ── Title "Get Up": chrome lettering, pixel girls fly past with their trails ─
+# slot, color of the trail, x, y, pixel size, length of the trail in pixels of the art
+GIRLS = [("girl-blue", "#6cbcff", 330, 48, 3, 120), ("girl-orange", "#feb76f", 575, 92, 3, 115),
+         ("girl-purple", "#fe86fb", 835, 28, 3, 110), ("girl-pink", "#fea7bd", 1500, 86, 3, 120),
+         ("girl-green", "#60e191", 1765, 22, 3, 110)]
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+
+
+def trail(color, length, height, seed):
+    """Band of pixels with a dithered, ragged end and a few sparkles."""
+    rng = np.random.default_rng(seed)
+    f, out = rgb(color), np.zeros((height, length, 4))
+    for r0 in range(0, height, 2):
+        end = int(rng.integers(0, 14)) + (abs(r0 - height / 2) > height / 3) * int(rng.integers(4, 12))
+        for r in range(r0, min(r0 + 2, height)):
+            for x in range(end, length):
+                t = (x - end) / max(1, length * .45)
+                if t < 1 and BAYER[r % 4, x % 4] > t:
+                    continue
+                out[r, x, :3] = f + (255 - f) * .45 if r == 0 else f * .82 if r == height - 1 else f
+                out[r, x, 3] = 255
+    for _ in range(3):
+        cx, cy = int(rng.integers(length * .3, length - 8)), int(rng.integers(2, height - 2))
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+            if 0 <= cy + dy < height and 0 <= cx + dx < length and out[cy + dy, cx + dx, 3]:
+                out[cy + dy, cx + dx, :3] = 255
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
+
+
+def title_getup():
+    trails = girls = ""
+    for i, (slot, color, x, y, g, length) in enumerate(GIRLS):
+        im = fever.still(slot)
+        if not im:
+            continue
+        band = trail(color, length, round(im.height * .42) // 2 * 2, 7 + i)
+        ty = y + round(im.height * .5) * g - band.height * g // 2
+        tx = x + round(im.width * .45) * g - length * g
+        band, im = fever.pixels(band, g), fever.pixels(im, g)
+        trails += embed(band, tx + band.width / 2, ty + band.height / 2, w=band.width)
+        girls += f'<ellipse cx="{x + im.width * .5}" cy="{y + im.height + 6}" rx="{im.width * .3}" ry="5" fill="#000" fill-opacity=".12"/>'
+        girls += embed(im, x + im.width / 2, y + im.height / 2, w=im.width)
+    logo, pad = fever.still("getup"), 24
+    if logo:
+        w = round(logo.width * 250 / logo.height)
+        mask = Image.new("L", (w + 2 * pad, 250 + 2 * pad))
+        mask.paste(logo.getchannel("A").resize((w, 250), Image.LANCZOS), (pad, pad))
+    else:
+        mask = lettering("Get Up", 150)
+    return trails + girls + place(sticker(mask, CHROME), W / 2, 127)      # all trails under all girls
+
+
+# ── Title "Ditto": halftone lettering in the viewfinder of a camcorder ───────
+def title_ditto():
+    l, t, r, b = FINDER
+    o = ""
+    for x, y, dx, dy in ((l, t, 1, 1), (r, t, -1, 1), (l, b, 1, -1), (r, b, -1, -1)):
+        o += (f'<path d="M{x},{y + dy * 46} V{y} H{x + dx * 46}" fill="none" stroke="#fff" stroke-width="5" '
+              'stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".95"/>')
+    o += f'<circle cx="{l + 44}" cy="{t + 40}" r="11" fill="#ff2a48" stroke="#fff" stroke-width="3"/>'
+    o += T(l + 66, t + 40, "REC", 24, weight=600, spacing=2)             # the counter on the right is a label in theme.txt
+    o += T(l + 30, b - 30, "DEC. 19 2022", 20, weight=500, spacing=2, opacity=.92)
+    o += T(W / 2, b - 30, "NewJeans", 24, C["soft"], anchor="middle", spacing=1)
+    x, y = r - 79, b - 41                                                # battery
+    o += f'<rect x="{x}" y="{y}" width="44" height="22" rx="4" fill="none" stroke="#fff" stroke-width="3"/><rect x="{x + 45}" y="{y + 7}" width="4" height="8" rx="1.5" fill="#fff"/>'
+    o += "".join(f'<rect x="{x + 6 + i * 12}" y="{y + 5}" width="8" height="12" rx="1.5" fill="#fff"/>' for i in range(3))
+    # dots get smaller from top to bottom, drawn three times as big for smooth edges
+    m = lettering("Ditto", 150, scale=3)
+    yy, xx = np.mgrid[0:m.height, 0:m.width].astype(float)
+    p = 27
+    cx, cy = (np.floor(xx / p) + .5) * p, (np.floor(yy / p) + .5) * p
+    part = np.clip((cy - 90) / (m.height - 180), 0, 1)
+    rad = p * np.where(part < .38, .75, .75 - (part - .38) / .62 * .52)
+    dots = Image.fromarray(np.minimum(((xx - cx) ** 2 + (yy - cy) ** 2 <= rad ** 2) * 255, np.asarray(m)).astype(np.uint8))
+    small = lambda im: im.resize((m.width // 3, m.height // 3), Image.LANCZOS)
+    return o + place(sticker(small(m), None, .3, small(dots)), W / 2, 118)
+
+
+def snow():
+    rng = np.random.default_rng(19)
+    o = ""
+    for _ in range(230):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        r = rng.choice([1.4, 2, 2.6, 3.4], p=[.4, .3, .2, .1])
+        o += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="#fff" fill-opacity="{rng.uniform(.18, .55):.2f}"/>'
+    return o
+
+
+# ── Title "Supernatural": the logo in black with a white outline ─────────────
+def title_supernatural():
+    found = fever._files("supernatural")
+    if found and found[0].suffix == ".svg":
+        s = found[0].read_text()
+        x0, y0, bw, bh = map(float, re.search(r'viewBox="([^"]+)"', s).group(1).split())
+        paths = re.findall(r"<path [^>]*/>", s)
+        outline = [p for p in paths if 'fill="#040302"' in p]
+        letters = [p for p in paths if p not in outline]
+        if not outline or not letters:
+            sys.exit(f"{found[0]} is built differently than the file from Wikimedia Commons")
+        paint = lambda ps, f: "".join(re.sub(r'fill="[^"]+"', f'fill="{f}"', p) for p in ps)
+        grad = lambda id, stops: (f'<linearGradient id="{id}" gradientUnits="userSpaceOnUse" x1="0" y1="{y0}" x2="0" y2="{y0 + bh}">'
+                                  + "".join(f'<stop offset="{t}" stop-color="{c}" stop-opacity="{q}"/>' for t, c, q in stops) + "</linearGradient>")
+        f = 640 / bw
+        o = ("<defs>" + grad("lb", [(t, c, 1) for t, c in CHROME]) + grad("lg", [(0, "#fff", .55), (.32, "#fff", .12), (.5, "#fff", 0)])
+             + '<filter id="ls" x="-5%" y="-20%" width="110%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="6"/>'
+               '<feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>')
+        o += (f'<g transform="translate({W / 2 - 320} {104 - bh * f / 2:.2f}) scale({f:.5f}) translate({-x0} {-y0})"><g filter="url(#ls)">'
+              + paint(letters, "url(#lb)") + paint(letters, "url(#lg)") + paint(outline, "#f2f2f4") + "</g></g>")
+    else:
+        logo = fever.still("supernatural")
+        o = embed(logo, W / 2, 104, w=640) if logo else place(sticker(lettering("NewJeans", 130), CHROME), W / 2, 104)
+    return o + T(W / 2, 210, "Supernatural", 30, C["soft"], anchor="middle", spacing=3)
+
+
+# ── Bunnies ──────────────────────────────────────────────────────────────────
+def bunny(slot):
+    """Returns the drawing and (center x, baseline). Of the lying bunny it takes the frame in the
+    middle, where all letters are there. Another one: still = NUMBER in art.toml."""
+    ims, _, (x, y, w, h) = fever.figure(slot)
+    n = fever.settings(slot, still=len(ims) // 2 if slot == "rest" and fever.has(slot) else 0)["still"]
+    return embed(ims[min(n, len(ims) - 1)], x + w / 2, y + h / 2, h=h), (x + w / 2, y + h)
+
+
+def bunny_head(k=HEAD):
+    """Bunny head for the countdown, in the colors of the scheme."""
+    e = lambda x, y, rx, ry, f, q=1: f'<ellipse cx="{k * x}" cy="{k * y}" rx="{k * rx}" ry="{k * ry}" fill="{f}" fill-opacity="{q}"/>'
+    ear = lambda x, y, w, h, turn, at, f: f'<rect x="{k * x}" y="{k * y}" width="{k * w}" height="{k * h}" rx="{k * w / 2}" transform="rotate({turn} {k * at} {k * .4})" fill="{f}"/>'
+    return (e(.5, .9, .3, .06, "#000", .22) + f'<g stroke="{LINE}" stroke-width="1.9" stroke-linejoin="round">'
+            + ear(.27, .04, .17, .46, -14, .355, FILL) + ear(.56, .04, .17, .46, 14, .645, FILL) + e(.5, .6, .34, .28, FILL) + "</g>"
+            + ear(.315, .1, .07, .3, -14, .355, ACCENT) + ear(.615, .1, .07, .3, 14, .645, ACCENT)
+            + e(.38, .58, .042, .042, LINE) + e(.62, .58, .042, .042, LINE) + e(.5, .665, .035, .025, "#ff8fb3")
+            + e(.29, .68, .055, .035, "#ff8fb3", .7) + e(.71, .68, .055, .035, "#ff8fb3", .7))
+
+
+# ── Background ───────────────────────────────────────────────────────────────
+def player():
+    """Music player like on the lock screen. Its bar stays when a key stops the countdown."""
+    x, y = PX + 20, PY + 20
+    o = panel(PX, PY, PW, PH, 23, C["box"])
+    o += f'<clipPath id="tile"><rect x="{x}" y="{y}" width="130" height="130" rx="16"/></clipPath><rect x="{x}" y="{y}" width="130" height="130" rx="16" fill="{C["inner"]}"/>'
+    o += f'<g clip-path="url(#tile)">{embed(fever.star("star3"), PX + 85, PY + 85, w=168, rotate=12)}{fever.sparkle(PX + 44, PY + 136, 9, .8)}{fever.sparkle(PX + 132, PY + 40, 6, .7)}</g>'
+    o += panel(x, y, 130, 130, 16, "none")
+    o += T(PX + 172, PY + 37, "Default entry", 24, weight=600) + T(PX + 172, PY + 66.6, "Press any key to stop", 17, C["soft"])
+    for i, h in enumerate((14, 26, 19, 10)):
+        o += f'<rect x="{PX + PW - 54 + i * 9}" y="{PY + 58 - h}" width="5" height="{h}" rx="2.5" fill="#fff" fill-opacity=".9"/>'
+    return o + f'<rect x="{BX}" y="{BY}" width="{BW}" height="8" rx="4" fill="#fff" fill-opacity=".2"/>'
+
+
+SIGNS = {"updown": "M-7,6 V-6 M-11,-2 L-7,-6 L-3,-2 M7,-6 V6 M3,2 L7,6 L11,2",       # Lexend has no such signs
+         "enter": "M8,-7 V1 Q8,3 6,3 H-8 M-4,-1 L-8,3 L-4,7"}
+
+
+def keys():
+    width = lambda t, style, size: ImageFont.truetype(lexend(style), size).getlength(t)
+    parts = [(k, what, 58 if k in SIGNS else max(42, width(k, "Medium", 16) + 26), width(what, "Regular", 15)) for k, what in KEYS]
+    x, y, o = W - 22 - sum(kw + 10 + tw for *_, kw, tw in parts) - 28 * (len(parts) - 1), 1375, ""
+    for k, what, kw, tw in parts:
+        o += panel(x, y, kw, 42, 12, C["inner"])
+        if k in SIGNS:
+            o += f'<path transform="translate({x + kw / 2} {y + 21})" d="{SIGNS[k]}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+        else:
+            o += T(x + kw / 2, y + 21, k, 16, weight=500, anchor="middle")
+        o += T(x + kw + 10, y + 21, what, 15, C["soft"], opacity=.9)
+        x += kw + 10 + tw + 28
+    return o
+
+
+# The scene fills the whole monitor, everything else is centered on it
+cover = max(SW_ / W, SH_ / H)
+back = fever.svg(math.ceil(W * cover), math.ceil(H * cover), fever.scene((-9999, -9999, 1)), f"0 0 {W} {H}")
+l, t = (back.width - SW_) // 2, (back.height - SH_) // 2
+back = back.crop((l, t, l + SW_, t + SH_))
+
+stand, (sx, sy) = bunny("stand")
+if fever.has("stand"):
+    p = fever.settings("stand", **fever.PLACES["stand"]); sx, sy = p["center"], p["baseline"]
+o = (f'<radialGradient id="sh"><stop offset="0" stop-color="{C["shade"]}" stop-opacity="{C["shade_opacity"]}"/><stop offset="1" stop-color="{C["shade"]}" stop-opacity="0"/></radialGradient>'
+     f'<ellipse cx="{sx - 10}" cy="{sy - 6}" rx="300" ry="34" fill="url(#sh)"/>')
+o += "".join(embed(fever.star(n), x, y, w=g, rotate=d) for n, x, y, g, d in STARS)
+o += snow() if a.scheme == "red" else ""
+o += "".join(fever.sparkle(x, y, r, .9) for x, y, r in SPARKLES)
+o += stand + bunny("rest")[0]
+o += {"red": title_ditto, "black": title_supernatural}.get(a.scheme, title_getup)()
+o += panel(KX, KY, KW, KH, 23, C["box"])
+o += f'<text x="{W / 2}" y="990" text-anchor="middle" font-family="Noto Sans CJK KR" font-weight="500" font-size="30" letter-spacing="3" fill="#fff" fill-opacity=".85">{escape(a.greeting)}</text>'
+o += player() + keys() + T(42, 1397, "bunnie-fever", 16, C["soft"], opacity=.75)
+if a.album:
+    o += bunny("cover")[0]
+    cx, cy, g, deg = fever.album()
+    art = fever.still("album")
+    inside = (embed(art.resize((round(2 * g),) * 2, Image.LANCZOS), cx, cy, w=g) if art else
+              f'<rect x="{cx - g / 2}" y="{cy - g / 2}" width="{g}" height="{g}" fill="{C["inner"]}"/>' + embed(fever.star("star3"), cx, cy, w=g * 1.2))
+    edge = LINE if fever.has("cover") else "#ffffff"
+    o += (f'<clipPath id="cv"><rect x="{cx - g / 2}" y="{cy - g / 2}" width="{g}" height="{g}" rx="14"/></clipPath><g transform="rotate({deg} {cx} {cy})">'
+          f'<g clip-path="url(#cv)">{inside}</g><rect x="{cx - g / 2 + 3}" y="{cy - g / 2 + 3}" width="{g - 6}" height="{g - 6}" rx="11" fill="none" stroke="{edge}" stroke-width="6"/></g>')
+front = fever.svg(SW_, SH_, o, f"{-OX / S:.3f} {-OY / S:.3f} {SW_ / S:.3f} {SH_ / S:.3f}")
+back.alpha_composite(front)
+back.convert("RGB").save(OUT / "background.jpg", quality=94, subsampling=0, progressive=False)   # GRUB cannot read progressive JPEGs
+
+
+# ── Tiles: drawn as a whole, then cut into nine parts ────────────────────────
+def nine(name, w, h, body, left, right, top, bottom):
+    im = fever.svg(sc(w), sc(h), body, f"0 0 {w} {h}")
+    xs, ys = (0, sc(left), im.width - sc(right), im.width), (0, sc(top), im.height - sc(bottom), im.height)
+    for r, y in enumerate(("n", "", "s")):
+        for c, x in enumerate(("w", "", "e")):
+            part = im.crop((xs[c], ys[r], xs[c + 1], ys[r + 1]))
+            if c == 1:
+                part = part.crop((0, 0, 1, part.height))        # GRUB stretches the middle
+            part.save(OUT / f"{name}_{(y + x) or 'c'}.png")
+    return ys[2] - ys[1]
+
+
+nine("item", MW, ROW, panel(0, 0, MW, ROW, ROUND, C["inner"]), LEFT, RIGHT, ROUND, ROUND)
+m, y = MW - 30, ROW / 2
+inner = nine("select", MW, ROW, f'<rect width="{MW}" height="{ROW}" rx="{ROUND}" fill="#fff"/><rect x="{m - 20}" y="{y - 20}" width="40" height="40" rx="12" fill="{C["dark"]}"/>'
+             f'<path d="M{m - 8},{y} H{m + 8} M{m + 2},{y - 6} L{m + 8},{y} L{m + 2},{y + 6}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+             LEFT, RIGHT, ROUND, ROUND)
+nine("console", 3 * TR, 3 * TR, panel(0, 0, 3 * TR, 3 * TR, 23, C["box"]), TR, TR, TR, TR)
+
+# ── Countdown: a white bar with the bunny head at its end ────────────────────
+for n, w in (("w", 4), ("c", 1), ("e", HEAD)):
+    size = (sc(w), sc(HEAD))
+    line = f'<rect y="{HEAD / 2 - 4}" width="{dict(w=8, c=w, e=HEAD / 2)[n]}" height="8" rx="{4 if n == "w" else 0}" fill="#fff"/>'
+    fever.svg(*size, "", f"0 0 {w} {HEAD}").save(OUT / f"bar_{n}.png")
+    fever.svg(*size, line + (bunny_head() if n == "e" else ""), f"0 0 {w} {HEAD}").save(OUT / f"run_{n}.png")
+
+# ── Icons: white circle, sign in the color of the scheme ─────────────────────
+d = C["dark"]
+pen = f'fill="none" stroke="{d}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+squares = lambda *at: "".join(f'<rect x="{x}" y="{y}" width="7.3" height="7.3" rx="1.2" fill="{d}"/>' for x, y in at)
+MOTIFS = {
+    "arch": f'<path transform="translate(3.24 4.89) scale(.5238)" fill="{d}" d="M32,9 C29,17 24,29 12,51 C18,47 23,45 27,44 C26,36 29,32 32,32 C35,32 38,36 37,44 C41,45 46,47 52,51 C40,29 35,17 32,9 Z"/>',
+    "gnu-linux os": f'<path {pen} d="M13 14.5 L18.5 20 L13 25.5 M21 25.5 H27.5"/>',
+    "advanced": f'<path {pen} d="M12 15 H28 M12 20 H28 M12 25 H28"/><g fill="#fff" stroke="{d}" stroke-width="2"><circle cx="16.5" cy="15" r="2.6"/><circle cx="24" cy="20" r="2.6"/><circle cx="18.5" cy="25" r="2.6"/></g>',
+    "uefi": f'<g {pen}><rect x="13.5" y="13.5" width="13" height="13" rx="2.5"/><rect x="17.5" y="17.5" width="5" height="5" rx="1"/><path d="M17 10.5 V13.5 M23 10.5 V13.5 M17 26.5 V29.5 M23 26.5 V29.5 M10.5 17 H13.5 M10.5 23 H13.5 M26.5 17 H29.5 M26.5 23 H29.5"/></g>',
+    "windows": squares((12, 12), (20.7, 12), (12, 20.7), (20.7, 20.7)),
+}
+for names, motif in MOTIFS.items():
+    im = fever.svg(sc(40), sc(40), f'<circle cx="20" cy="20" r="18" fill="#fff"/><circle cx="20" cy="20" r="17.4" fill="none" stroke="{d}" stroke-opacity=".18" stroke-width="1.2"/>{motif}', "0 0 40 40")
+    for n in names.split():
+        im.save(OUT / f"icons/{n}.png")
+
+
+# ── Fonts ────────────────────────────────────────────────────────────────────
+def font(file, style, size):
+    """Converts a font for GRUB and returns the name that GRUB knows it by."""
+    out = OUT / f"{file}.pf2"
+    subprocess.run([MKFONT, "-s", str(size), "-r", "0x20-0x7e,0xa0-0x17f,0x2013-0x2026,0x2190-0x2193", "-n", "Lexend", "-o", str(out), lexend(style)], check=True)
+    return out.read_bytes().split(b"NAME", 1)[1][4:].split(b"\0", 1)[0].decode()
+
+
+BIG = font("big", "Medium", max(16, round(24 * S)))
+SMALL = font("small", "Regular", max(12, round(18 * S)))
+
+
+def label(x, y, w, align, name, color, text):
+    return f'''+ label {{
+    id = "__timeout__"
+    left = {px(x)}
+    top = {py(y)}
+    width = {sc(w)}
+    align = "{align}"
+    font = "{name}"
+    color = "{color}"
+    text = "{text}"
+}}
+
+'''
+
+
+counter = label(FINDER[2] - 270, FINDER[1] + 24, 240, "right", BIG, "#ffffff", "0:00:%02d") if a.scheme == "red" else ""
+step = sc(ROW + GAP) - inner                              # GRUB counts the space between the inner tiles
+(OUT / "theme.txt").write_text(f'''# bunnie-fever for GRUB at {SW_}x{SH_}, {a.scheme}, written by build.py
 title-text: ""
 desktop-image: "background.jpg"
-desktop-color: "#bfe3f7"
-terminal-left: "0"
-terminal-top: "0"
-terminal-width: "100%"
-terminal-height: "100%"
+desktop-color: "{C["base"]}"
+terminal-font: "Unifont Regular 16"
+terminal-box: "console_*.png"
+terminal-left: "{px(TX)}"
+terminal-top: "{py(TY)}"
+terminal-width: "{sc(TW)}"
+terminal-height: "{sc(TH)}"
 terminal-border: "0"
 
 + boot_menu {{
     left = {px(MX)}
     top = {py(MY)}
-    width = {sc(MW)}
-    height = {sc(MH)}
-    item_font = "Galmuri11 Bold {BIG}"
-    item_color = "{INK}"
-    selected_item_color = "#ffffff"
-    item_height = {sc(ITEM)}
-    item_spacing = {sc(GAP)}
+    width = {sc(MW) + 2}
+    height = {4 * (inner + step) - step + 2 * sc(ROUND) + 4}
+    item_font = "{BIG}"
+    item_color = "#ffffff"
+    selected_item_color = "{C["dark"]}"
+    item_height = {inner}
+    item_spacing = {step}
     item_padding = 0
-    icon_width = {sc(64)}
-    icon_height = {sc(64)}
-    item_icon_space = {sc(20)}
+    icon_width = {sc(40)}
+    icon_height = {sc(40)}
+    item_icon_space = {sc(16)}
     item_pixmap_style = "item_*.png"
     selected_item_pixmap_style = "select_*.png"
     scrollbar = false
 }}
 
-+ label {{
-    id = "__timeout__"
-    left = {px(MXs + MWs - 36 - 260)}
-    top = {py(PY + 11)}
-    width = {sc(260)}
-    align = "right"
-    font = "Galmuri11 Regular {SMALL}"
-    color = "{INK}"
-    text = "Boots in %d s"
-}}
-
-+ progress_bar {{
+{counter}{label(BX, PY + 124, 240, "left", SMALL, C["soft"], "Autostart")}{label(BX + BW - 240, PY + 124, 240, "right", SMALL, C["soft"], "-0:%02d")}+ progress_bar {{
     id = "__timeout__"
     left = {px(BX)}
-    top = {py(BY)}
+    top = {py(BY + 4 - HEAD / 2)}
     width = {sc(BW)}
-    height = {sc(BH)}
+    height = {sc(HEAD)}
     bar_style = "bar_*.png"
     highlight_style = "run_*.png"
     highlight_overlay = true
@@ -315,4 +459,4 @@ terminal-border: "0"
 }}
 ''')
 kb = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) // 1024
-print(f"Built grub/build/ for {SW_}x{SH_} ({kb} KB). Look at it with ./preview.sh, then run sudo ./install.sh")
+print(f"Built grub/build/ in {a.scheme} for {SW_}x{SH_} ({kb} KB). Look at it with ./preview.sh, then run sudo ./install.sh")

@@ -23,6 +23,7 @@ insmod gfxterm
 insmod gfxmenu
 insmod png
 insmod jpeg
+loadfont (memdisk)/unicode.pf2
 loadfont (memdisk)/theme/big.pf2
 loadfont (memdisk)/theme/small.pf2
 set gfxmode=$size,auto
@@ -39,6 +40,9 @@ menuentry 'UEFI settings' --class uefi { true; }
 menuentry 'Windows' --class windows { true; }
 CFG
 files=(); while IFS= read -r f; do files+=("theme/${f#./}=$f"); done < <(find . -type f ! -name '*.log')
+for f in /usr/share/grub/unicode.pf2 /usr/share/grub2/unicode.pf2 /boot/grub/fonts/unicode.pf2; do      # for console and editor
+    [ -r "$f" ] && { files+=("unicode.pf2=$f"); break; }
+done
 "$mk" -O x86_64-efi -o "$T/esp/EFI/BOOT/BOOTX64.EFI" --locales= --fonts= --themes= "boot/grub/grub.cfg=$T/grub.cfg" "${files[@]}" >/dev/null
 cp "$vars" "$T/vars.fd"; chmod u+w "$T/vars.fd"
 QEMU=(qemu-system-x86_64 -m 512 -net none -vga none -device "VGA,edid=on,xres=$w,yres=$h,vgamem_mb=64"

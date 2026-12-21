@@ -14,23 +14,26 @@ There is a second version with a third bunny that dances to your music and holds
 
 ![Login screen in the same blue with both bunnies and the password box in the middle](assets/login.jpg)
 
-![Boot menu that looks like an old Korean homepage, with five cartoon characters around a big heart](assets/grub.jpg)
+![Boot menu in blue with the Get Up lettering, five pixel girls with colorful trails, both bunnies and a music player as countdown](assets/grub.jpg)
+
+The boot menu starts your default entry when the bunny head reaches the end of the music player. There is also a [second design](#second-design) that looks like an old Korean homepage.
 
 The rest of my desktop is in [chromakaze](https://github.com/Shout19/chromakaze).
 
 ### Three colors
 
-Blue like the bunny of "New Jeans", red like the one of "Ditto" (white with red lines) and black like the one of "OMG" (dark with white lines). Login screen, lock screen and Spotify come in all three, the boot menu stays blue.
+Blue like the bunny of "New Jeans", red like the one of "Ditto" (white with red lines) and black like the one of "OMG" (dark with white lines). Every part comes in all three. The boot menu also changes its title: "Get Up" in blue, "Ditto" in the viewfinder of a camcorder in red and "Supernatural" in black.
 
 | | Blue | Red | Black |
 | --- | --- | --- | --- |
+| Boot menu | ![Blue boot menu with the Get Up lettering](assets/grub.jpg) | ![Red boot menu with Ditto in halftone dots, a REC sign and light snow](assets/grub-red.jpg) | ![Black boot menu with the NewJeans logo of Supernatural in black](assets/grub-black.jpg) |
 | Lock screen | ![Blue lock screen](assets/lock-blue.jpg) | ![Red lock screen with white bunnies with red lines and pink chrome stars](assets/lock-red.jpg) | ![Black lock screen with dark bunnies with white lines and silver chrome stars](assets/lock-black.jpg) |
 | Login screen | ![Blue login screen](assets/login.jpg) | ![Red login screen](assets/login-red.jpg) | ![Black login screen](assets/login-black.jpg) |
 | Spotify, full screen | ![Spotify in blue with the bunnies on the stage of the lock screen](assets/spotify-blue.jpg) | ![Spotify in red](assets/spotify-red.jpg) | ![Spotify in black](assets/spotify-black.jpg) |
 
 How to pick a color: [Colors](#colors). The Spotify theme is under [Spotify](#spotify).
 
-> **Fan project.** Not affiliated with or endorsed by ADOR, HYBE or Cartoon Network. The characters in these screenshots belong to their respective owners and artists and are not included in this repository. That goes for the Spotify screenshots too: you get the bunnies yourself, see [Get the real bunnies](#get-the-real-bunnies).
+> **Fan project.** Not affiliated with or endorsed by ADOR, HYBE or Cartoon Network. The characters, logos and covers in these screenshots belong to their respective owners and artists and are not included in this repository. You get them yourself, [Get the real bunnies](#get-the-real-bunnies) says where each one comes from.
 
 ## What you get
 
@@ -38,7 +41,7 @@ Out of the box, a pixel bunny made for this repository takes their place. It bre
 
 | Boot menu | Login screen | Lock screen |
 | --- | --- | --- |
-| ![Boot menu with a pink pixel bunny in front of a heart](assets/default-grub.jpg) | ![Login screen with a standing and a lying pixel bunny](assets/default-login.jpg) | ![Lock screen with the same pixel bunnies and a music panel](assets/default-lock.jpg) |
+| ![Boot menu with a standing and a lying pixel bunny and Get Up in plain lettering](assets/default-grub.jpg) | ![Login screen with a standing and a lying pixel bunny](assets/default-login.jpg) | ![Lock screen with the same pixel bunnies and a music panel](assets/default-lock.jpg) |
 
 The version with the album cover comes with its own bunny too:
 
@@ -48,7 +51,7 @@ Want the bunnies from my screenshots instead? See [Get the real bunnies](#get-th
 
 | Part | Runs on | What it does |
 | --- | --- | --- |
-| [`grub/`](grub) | GRUB | Boot menu with a countdown bunny, built for your resolution |
+| [`grub/`](grub) | GRUB | Boot menu with a music player as countdown, built for your resolution |
 | [`login/`](login) | [greetd](https://sr.ht/~kennylevinsen/greetd/) with [noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter) | Same scene as the lock screen, as a still image |
 | [`lock/`](lock) | [Hyprland](https://hypr.land) with [Quickshell](https://quickshell.org) | Animated bunnies, music controls, smooth fade in and out |
 | [`spotify/`](spotify) | Spotify with [Spicetify](https://spicetify.app) | The lock screen look in Spotify, the bunnies dance while music plays |
@@ -77,6 +80,7 @@ real bunnies instead of the pixel bunny.
 4. Save the files in art/ with exactly the names from the table. Cut out backgrounds
    if needed. If my clip is not 720x900, adjust --crop and --letters. If my drawing
    has another pose, find new joints with ./tools/puppet.py stand --show.
+   For the blue boot menu, cut the pixel girls out with ./tools/pixel_girls.py.
    For red or black, run ./tools/recolor.py with that color afterwards.
 5. Run the build scripts with my resolution and color and the preview scripts, look at the
    screenshots yourself and fix what looks wrong. Then show them to me.
@@ -123,7 +127,7 @@ Every part works the same way: `build.py` creates the images, `preview.sh` shows
 
 ```bash
 cd grub
-./build.py --size 2560x1440     # the resolution of your monitor
+./build.py --size 2560x1440     # the resolution of your monitor, add --scheme red or black
 ./preview.sh                    # opens the real GRUB in a virtual machine
 sudo ./install.sh --check       # tests everything, changes nothing
 sudo ./install.sh
@@ -135,7 +139,17 @@ If the boot commands differ, for example because you installed another kernel, t
 
 It also shortens the names in the menu, like `Arch Linux (advanced)` instead of `Advanced options for Arch Linux`. Use `--keep-names` to keep the original ones. If you run `grub-mkconfig` yourself later, the long names come back. `sudo ./install.sh` fixes that.
 
+The Korean line under the menu means "Get up, bunny". Change it with `./build.py --greeting "Hello"`. With `--album` a third bunny joins and holds an album cover, best with `--scheme black`.
+
+To change the color later, build again with another `--scheme` and run `sudo ./install.sh`.
+
 Back to your old menu: `sudo ./uninstall.sh`
+
+### Second design
+
+![Boot menu that looks like an old Korean homepage, with five cartoon characters around a big heart](assets/grub-homepage.jpg)
+
+This was the first boot menu of this repository, a Korean homepage from the 2000s. It only comes in these colors. Build it with `./homepage.py --size 2560x1440` instead of `./build.py`, everything else stays the same. `preview.sh` and `install.sh` always take the one you built last.
 
 ## Login screen
 
@@ -241,9 +255,10 @@ Back to your old theme: `./uninstall.sh`. It writes back the five lines from abo
 
 ## Colors
 
-Login screen, lock screen and Spotify come in `blue`, `red` and `black`. Build them with `--scheme`:
+Boot menu, login screen, lock screen and Spotify come in `blue`, `red` and `black`. Build them with `--scheme`:
 
 ```bash
+./grub/build.py --size 2560x1440 --scheme red
 ./login/build.py --height 1440 --scheme red
 ./lock/build.py --scheme red
 ./spotify/build.py              # takes the color of the lock screen
@@ -263,18 +278,37 @@ All colors are in `SCHEMES` in `common/fever.py`. A new scheme there works in ev
 
 ## Get the real bunnies
 
-The original characters are not part of this repository, so you get them from the source and save them in the `art/` folder. Use exactly these file names, the build scripts look for them.
+The original characters, logos and covers are not part of this repository, so you get them from the source and save them in the `art/` folder. Use exactly these file names, the build scripts look for them.
+
+**Bunnies**, for all parts:
 
 | Figure | Where it comes from | Save it as |
 | --- | --- | --- |
 | Lying bunny with the phone | [Video on the official NewJeans TikTok](https://www.tiktok.com/@newjeans_official/video/7701733882646875398) | `clip.mp4` in the main folder, step 1 turns it into `art/rest/` |
 | Standing bunny with two rattles | I only know it from a GIF that fans share and could not find the official post. You need a drawing with clear lines on white | `drawing.jpg` in the main folder, step 2 turns it into `art/stand/` |
-| The five members as cartoon characters | [Official music video of "New Jeans"](https://www.youtube.com/watch?v=kcelgrGY1h8) by HYBE LABELS | `art/cast-1.png` to `art/cast-5.png` |
-| Small cartoon bunny in the boot menu | The same collaboration with The Powerpuff Girls | `art/mascot.png` |
-| NewJeans logo in the boot menu | The official artwork of the EP "Get Up" | `art/logo.png` |
 | Bunny with the album cover | Fan art by starrydynasty on DeviantArt, seen in [this Steam wallpaper](https://steamcommunity.com/sharedfiles/filedetails/?id=2990598821). Please ask the artist first | `art/cover.png` |
 
-You do not need all of them. Every figure that is missing stays a pixel bunny or is left out.
+**Boot menu**, `build.py`:
+
+| Image | Where it comes from | Save it as |
+| --- | --- | --- |
+| "Get Up" lettering (blue) | Logo of the EP by ADOR, [PNG in the NewJeans Wiki](https://newjeans.fandom.com/wiki/File:Get_Up_Logo.png) | `art/getup.png` |
+| Five pixel girls (blue) | Cut out of the album cover of "Get Up" by ADOR, a collaboration with The Powerpuff Girls. [Cover with 1400x1400 pixels in the NewJeans Wiki](https://newjeans.fandom.com/wiki/File:Get_Up_Cover.jpg), also on [Apple Music](https://music.apple.com/us/album/newjeans-2nd-ep-get-up/1695951888) | `cover.jpg` in the main folder, step 3 turns it into `art/girl-….png` |
+| "Ditto" title (red) | Nothing to get. The script writes it in Lexend, with halftone dots like on the [cover of the single](https://music.apple.com/us/album/ditto-single/1657231957) | |
+| NewJeans logo of "Supernatural" (black) | Logo by NewJeans and ADOR, [SVG on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:NewJeans_logo_-_Supernatural.svg), originally from [newjeans.jp](https://www.newjeans.jp/). The script paints it black | `art/supernatural.svg` |
+| Album cover for `--album` | Any square cover. Mine is ["Supernatural" on Apple Music](https://music.apple.com/us/album/supernatural-single/1750576829) | `art/album.png` |
+
+Stars, sparkles, icons and the bunny head on the countdown are made for this repository, you already have them.
+
+**Second design of the boot menu**, `homepage.py`:
+
+| Image | Where it comes from | Save it as |
+| --- | --- | --- |
+| The five members as cartoon characters | [Official music video of "New Jeans"](https://www.youtube.com/watch?v=kcelgrGY1h8) by HYBE LABELS | `art/cast-1.png` to `art/cast-5.png` |
+| Small cartoon bunny | The same collaboration with The Powerpuff Girls | `art/mascot.png` |
+| NewJeans logo | The official artwork of the EP "Get Up" | `art/logo.png` |
+
+You do not need all of them. Every figure that is missing stays a pixel bunny or is left out, a missing logo becomes plain lettering.
 
 Run everything from the main folder of this repository:
 
@@ -286,17 +320,20 @@ Run everything from the main folder of this repository:
 ./tools/cutout.py drawing.jpg stand
 ./tools/puppet.py stand --joints art/joints.example.toml
 
-# 3. Only for red or black: paint them in that color
+# 3. Pixel girls for the blue boot menu: cuts them out of the album cover
+./tools/pixel_girls.py cover.jpg
+
+# 4. Only for red or black: paint the bunnies in that color
 ./tools/recolor.py red
 
-# 4. Build the screens again, with --scheme red or black if you like
+# 5. Build the screens again, with --scheme red or black if you like
 ./grub/build.py --size 2560x1440
 ./login/build.py --height 1440
 ./lock/build.py
 ./spotify/build.py
 ```
 
-The numbers in step 1 fit a clip with 720x900 pixels. The images for the boot menu need a transparent background, which you can make with GIMP or a similar program.
+The numbers in step 1 fit a clip with 720x900 pixels. The images for the second design of the boot menu need a transparent background, which you can make with GIMP or a similar program.
 
 Afterwards the folder looks like this:
 
@@ -305,15 +342,19 @@ art/
 ├── rest/0001.png ...      from step 1
 ├── stand/0001.png ...     from step 2
 ├── stand.svg              from step 2
-├── cast-1.png             top left
+├── girl-blue.png ...      from step 3, five files
+├── getup.png
+├── supernatural.svg
+├── album.png
+├── cast-1.png             top left, from here on only for homepage.py
 ├── cast-2.png             top right
 ├── cast-3.png             middle
 ├── cast-4.png             bottom left
 ├── cast-5.png             bottom right
 ├── mascot.png
 ├── logo.png
-├── cover.png
-└── red/ black/            from step 3, the same figures in other colors
+├── cover.png              bunny with the album cover
+└── red/ black/            from step 4, the same figures in other colors
 ```
 
 Look at the result with `preview.sh` and install it as described above. Git ignores these images, so you cannot upload them by accident. Please keep them for yourself.
@@ -331,11 +372,11 @@ bunnie-fever
 │   ├── nested.sh      hidden test session for screenshots
 │   ├── stars/         chrome stars, hearts and pearls, rendered in Blender
 │   └── fonts/         pixel font and Korean display font
-├── grub/              boot menu
+├── grub/              boot menu, build.py and homepage.py for the second design
 ├── login/             login screen
 ├── lock/              lock screen
 ├── spotify/           Spotify theme for Spicetify
-└── tools/             turn a drawing or a clip into an animated figure, recolor it
+└── tools/             turn a drawing, a clip or a cover into figures, recolor them
 ```
 
 ## Change it
@@ -346,7 +387,7 @@ bunnie-fever
 | Move or resize a figure | `art/art.toml`, see [`art/art.example.toml`](art/art.example.toml) |
 | Pick another color | [Colors](#colors) |
 | Change the colors | `SCHEMES` in `common/fever.py`, for Spotify also `spotify/color.ini` |
-| Change colors of the boot menu | The color names at the top of `grub/build.py` |
+| Change colors of the second boot menu | The color names at the top of `grub/homepage.py` |
 | Change texts on the lock screen | `lock/qml/LockView.qml` |
 | Change the Spotify theme | `spotify/user.css` and `spotify/theme.js` |
 | Hide the music panel | `showMusic` in `lock/qml/LockView.qml` |
@@ -355,7 +396,9 @@ Run `build.py` and `install.sh` of that part again afterwards.
 
 ## Credits
 
-- [NewJeans](https://www.youtube.com/@NewJeans_official) for the inspiration
+- [NewJeans](https://www.youtube.com/@NewJeans_official) for the inspiration, and ADOR for the official bunnies, logos and covers in my screenshots
+- [The Powerpuff Girls](https://www.cartoonnetwork.com) by Cartoon Network, the style of the five girls comes from their collaboration with NewJeans
+- The [NewJeans Wiki](https://newjeans.fandom.com) and [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:NewJeans_logo_-_Supernatural.svg), where I found the logos and the cover
 - starrydynasty on DeviantArt for the bunny with the album cover in my screenshot, and loonatic for the [Steam wallpaper](https://steamcommunity.com/sharedfiles/filedetails/?id=2990598821) that gave me the idea
 - [Quickshell](https://quickshell.org), [Hyprland](https://github.com/hyprwm/Hyprland), [noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter) and [Spicetify](https://spicetify.app), which do the hard part
 - [Galmuri](https://github.com/quiple/galmuri) by quiple and [Black Han Sans](https://fonts.google.com/specimen/Black+Han+Sans) by Zess Type for the Korean lettering

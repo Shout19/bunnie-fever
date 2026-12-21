@@ -8,18 +8,22 @@ Without any images you get the pixel bunny. You can also replace only some of th
 
 | Name | Where you see it | Notes |
 | --- | --- | --- |
-| `stand` | Login and lock screen, left | About 800 px high on a 1440p screen. Can be animated |
-| `rest` | Login and lock screen, on the password panel | About 290 px high. Can be animated |
-| `cover` | Lock screen with `bunnie-lock album`, on the right | About 630 px high, holds the album cover. Can be animated |
-| `cast-1` to `cast-5` | Boot menu, around the heart | Top left, top right, middle, bottom left, bottom right |
-| `mascot` | Boot menu, small figure in front and profile picture | |
-| `mascot-head` | Boot menu, on the selected entry | Optional, otherwise the upper part of `mascot` |
-| `logo` | Boot menu, above the window | Replaces the BUNNIE FEVER lettering |
-| `runner` | Boot menu, runs along the countdown | Drawn 63 px high |
+| `stand` | All screens, left | About 800 px high on a 1440p screen. Can be animated |
+| `rest` | All screens, on the password panel or the menu | About 290 px high. Can be animated |
+| `cover` | Lock screen with `bunnie-lock album` and boot menu with `--album`, on the right | About 630 px high, holds the album cover. Can be animated |
+| `getup` | Blue boot menu, title | Only the shape counts, the script paints it |
+| `girl-blue`, `girl-orange`, `girl-purple`, `girl-pink`, `girl-green` | Blue boot menu, beside the title | Pixel art, one image pixel per pixel. Drawn three times as big |
+| `supernatural` | Black boot menu, title | The SVG from Wikimedia Commons gets black letters, a PNG is used as it is |
+| `album` | Boot menu with `--album` | Square album cover |
+| `cast-1` to `cast-5` | Second boot menu, around the heart | Top left, top right, middle, bottom left, bottom right |
+| `mascot` | Second boot menu, small figure in front and profile picture | |
+| `mascot-head` | Second boot menu, on the selected entry | Optional, otherwise the upper part of `mascot` |
+| `logo` | Second boot menu, above the window | Replaces the BUNNIE FEVER lettering |
+| `runner` | Second boot menu, runs along the countdown | Drawn 63 px high |
 
 Each of them is one file, for example `stand.svg`, `stand.png`, `stand.webp` or an animated `stand.gif`. The background has to be transparent.
 
-For a longer animation, use a folder with numbered frames of the same size: `rest/0001.png`, `rest/0002.png` and so on. If both exist, the folder wins. The boot menu and the login screen cannot play animations, they show the first frame.
+For a longer animation, use a folder with numbered frames of the same size: `rest/0001.png`, `rest/0002.png` and so on. If both exist, the folder wins. The boot menu and the login screen cannot play animations, they show the first frame. For `rest`, the boot menu takes the frame in the middle, pick another one with `still = 40` under `[rest]` in `art.toml`.
 
 To move or resize something, copy `art.example.toml` to `art.toml` and change the numbers. Your images can also live somewhere else, the scripts look at the variable `BUNNIE_ART`:
 
@@ -69,6 +73,16 @@ It comes from [this video on the official NewJeans account](https://www.tiktok.c
 
 The tool removes the pink background, drops repeated frames and repaints everything in blue. Other cartoon clips work too, as long as they have dark outlines and an even pink background.
 
+### Pixel girls
+
+They are on the album cover of "Get Up", get the version with 1400x1400 pixels. [Get the real bunnies](../README.md#get-the-real-bunnies) has the link.
+
+```bash
+./tools/pixel_girls.py cover.jpg
+```
+
+The cover is pixel art that was enlarged and saved as JPEG. The tool measures the pixel grid, takes one clean color per pixel and cuts out all five. It only fits this one cover.
+
 ### Bunny with the album cover
 
 This one is fan art by starrydynasty on DeviantArt. I know it from [this Steam wallpaper](https://steamcommunity.com/sharedfiles/filedetails/?id=2990598821) by loonatic. I redrew it by hand from the small preview image there, so there is no script for it. I found no permission to pass it on, so please ask the artist if you want to use it.
@@ -82,7 +96,7 @@ album = [1816, 1133, 196, -17]      # center x, center y, size, degrees
 
 ## Other colors
 
-Login screen, lock screen and Spotify can be red or black too, see [Colors](../README.md#colors). Your figures do not change with them. To paint them in the new color:
+All screens and Spotify can be red or black too, see [Colors](../README.md#colors). Your figures do not change with them. To paint them in the new color:
 
 ```bash
 ./tools/recolor.py red                 # all figures
